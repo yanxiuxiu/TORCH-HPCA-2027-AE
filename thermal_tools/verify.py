@@ -22,7 +22,7 @@ def key(r):
 def main():
     p = ArgumentParser(description=__doc__)
     p.add_argument("--rendered", type=Path, help="Also check the PDFs redrawn to this directory.")
-    p.add_argument("--fig17-data-dir", type=Path, help="Optional author-archived Fig.17 plot traces.")
+    p.add_argument("--fig17-data-dir", type=Path, help="Alternate directory with the Fig.17 plot traces.")
     args = p.parse_args()
     p15 = ROOT / "fig15_experiment/reference"
     p16 = ROOT / "fig16_experiment/reference"
@@ -45,6 +45,11 @@ def main():
     for layout,target in [("hom",3.0870149360),("2x2",.3703127290)]:
         ref=bars["b",512,"OPT175B",256,layout]
         np.testing.assert_allclose(ref["ptp_K"],target,rtol=0,atol=1e-8)
+        with np.load(p15 / f"map_{layout}.npz") as data:
+            grid,roi,idx=data["grid"],data["roi"],int(data["idx"])
+        assert grid.shape==(256,256) and np.isfinite(grid).all() and len(roi)==4936
+        assert divmod(idx,256)==(ref["row"],ref["col"])
+        np.testing.assert_allclose([grid.ravel()[roi].max(),grid.ravel()[idx]],ref["ptp_K"],rtol=0,atol=1e-6)
     for layout,target in [("hom",.267782),("2x2",.301767)]:
         value=np.mean([points[*g,2.]["ptp_K"]-points[*g,.25]["ptp_K"] for g in groups if g[-1]==layout])
         np.testing.assert_allclose(value,target,rtol=0,atol=1e-6)
@@ -55,17 +60,18 @@ def main():
     ptp=f17["mzm_ptp_K"]
     samples=f17["samples"]
     np.testing.assert_allclose([analog,midpoint,ptp],[187.816830386,349.071113563,.868790470],rtol=0,atol=1e-8)
-    if args.fig17_data_dir:
-        with (args.fig17_data_dir/"operator_power_v2.csv").open(newline="") as f:
-            rows=list(csv.DictReader(f))
-        dur=[float(r["layer_end_us"])-float(r["layer_start_us"]) for r in rows]
-        t,y=np.loadtxt(args.fig17_data_dir/"mzm_temperature.csv",delimiter=",",skiprows=1).T
-        assert len(t)==samples and (np.diff(t)>0).all()
-        np.testing.assert_allclose([np.average([float(r["analog_W"]) for r in rows],weights=dur),(y.max()+y.min())/2,np.ptp(y)],
-                                   [analog,midpoint,ptp],rtol=0,atol=1e-8)
+    trace_dir=args.fig17_data_dir or p17
+    with (trace_dir/"operator_power_v2.csv").open(newline="") as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==111
+    dur=[float(r["layer_end_us"])-float(r["layer_start_us"]) for r in rows]
+    t,y=np.loadtxt(trace_dir/"mzm_temperature.csv",delimiter=",",skiprows=1).T
+    assert len(t)==samples and (np.diff(t)>0).all()
+    np.testing.assert_allclose([np.average([float(r["analog_W"]) for r in rows],weights=dur),(y.max()+y.min())/2,np.ptp(y)],
+                               [analog,midpoint,ptp],rtol=0,atol=1e-8)
     for fig,name in NAMES.items():
         pdfs=[ROOT/f"fig{fig}_experiment/figures"/name]
-        if args.rendered and (fig!=17 or (args.rendered/name).is_file()):
+        if args.rendered:
             pdfs.append(args.rendered/name)
         for pdf in pdfs:
             doc=PdfReader(pdf)
@@ -74,11 +80,7 @@ def main():
             if fig in (15,16):
                 assert "B=16" in content and "B=128" in content and "B=256" not in content and "B=512" not in content
             if fig==15:
-                assert "(a)" in content and "(b)" in content
-                if pdf==pdfs[0]:
-                    assert all(tag in content for tag in ("(c)","(d)","3.09 K","0.37 K"))
-                else:
-                    assert len(doc.pages[0].images)>=1
+                assert all(tag in content for tag in ("(a)","(b)","(c)","(d)","3.09 K","0.37 K"))
             if fig==17:
                 assert all(tag in content for tag in ("(a)","(b)","(c)","Calibrated","349.1"))
                 assert "(d)" not in content and "Analog Mean" not in content

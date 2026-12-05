@@ -9,7 +9,6 @@ from matplotlib import pyplot as plt,font_manager as fm
 from matplotlib.patches import Patch,Rectangle
 from matplotlib.lines import Line2D
 from matplotlib.ticker import NullLocator,NullFormatter
-from PIL import Image
 from pypdf import PdfReader,PdfWriter
 
 from plot_support import configure_font, ghostscript
@@ -75,6 +74,7 @@ if args.figure=='15':
  txt(14,515 if fit==1 else 494,'Temperature Fluctuations of MZM (K)',24 if fit==1 else 22,rotation=90)
  x0=101.4;ww=749.7;dx=ww/8;xx=lambda i:x0+(i+.5)*dx
  box(xx(6)-38,394,76,143,fc=blue,ec='none',zorder=-3)
+ box(20,0,815.93,332.236,fc=blue,ec='none',zorder=-4)
  line([xx(6)+8,xx(6)+8,427],[394,332.24,332.24],color='#5988a8',lw=2.,zorder=-2)
  for panel,y0,title in [('a',554.5,'Fixed Compute Capacity per C-Core'),('b',415.55,'Fixed Aggregate Compute Capacity')]:
   a=axes(x0,y0,ww,120.7,facecolor='none')
@@ -97,18 +97,33 @@ if args.figure=='15':
  for j in range(4):txt(x0+(2*j+1)*dx,383.6,['GPT-3 76B','OPT 175B'][j%2],18.984)
  for j,t in enumerate(T):txt(x0+(4*j+2)*dx,362.5,f'{t}×{t} Tile',20.5)
 
- # Whole-wafer thermal fields are held by the authors. Reuse the published
- # render for these two panels, rather than interpolating unknown grid data.
- preview=D.parent/'figures/exp_temp_fluctuations_Compressed_ae.png'
- with Image.open(preview) as f:
-  img=np.asarray(f.convert('RGB'))
- mask=np.all(img==[207,227,243],axis=2)
- strip=np.flatnonzero(mask.sum(axis=1)>img.shape[1]*.35)
- y0,y1=strip[0],strip[-1]
- x0,x1=np.flatnonzero(mask[y1])[[0,-1]]
- c=axes(20,0,815.93,332.236,frameon=False,zorder=-4)
- c.imshow(img[y0:y1+1,x0:x1+1],aspect='auto',interpolation='none')
- c.axis('off')
+ geo=json.loads((D/'geometry.json').read_text())
+ cmap=mpl.colors.LinearSegmentedColormap.from_list('paper',['#fff1a2','#ffce69','#ffad65','#fc744a','#ed2321'])
+ for j,(l,x) in enumerate(zip(('hom','2x2'),(101.3,466.9))):
+  a=axes(x,52.8,239.7,239.7)
+  expected=A['b',512,'OPT175B',256,l]
+  with np.load(D/f'map_{l}.npz') as v:grid=v['grid'];roi=v['roi'];idx=int(v['idx'])
+  row,col=divmod(idx,256)
+  assert abs(grid.ravel()[roi].max()-expected['ptp_K'])<1e-6 and (row,col)==(expected['row'],expected['col'])
+  im=a.imshow(grid,origin='upper',extent=(0,100,0,100),interpolation='none',cmap=cmap,vmin=0,vmax=20)
+  for w,h,u,v in geo[l]:a.add_patch(Rectangle((u,v),w,h,ec='#e61924',fc='none',lw=.75))
+  for s in a.spines.values():s.set_color('#e61924');s.set_linewidth(.78)
+  a.set_xticks([0,25,50,75,100]);a.set_yticks([0,25,50,75,100]);a.tick_params(labelsize=17.7*fit,pad=3.5)
+  txt(x-44,172.65,'Y (mm)',21.2,rotation=90)
+  txt([34,467.2][j],317,f'({chr(99+j)})',24.8,ha='left')
+  txt(x+119.85,317,('Homogeneous','Hetero 2×2')[j],24.8)
+  txt(x+(120 if j==0 else 119),17,'X (mm)',21.2)
+  mx,my=(col+.5)*100/256,100-(row+.5)*100/256
+  a.scatter([mx],[my],s=39,fc='red',ec='white',lw=1,zorder=9)
+  hx,hy=[(57,32),(638,32)][j]
+  line([x+mx*2.397,hx],[52.8+my*2.397,hy],lw=1.55,color='red',zorder=8)
+  txt([28,631][j],17,f'max ΔT: {expected["ptp_K"]:.2f} K',24.8 if fit==1 else 20.5,ha='left',color='red')
+ txt(403,317,'Modulator',24.8,color=red)
+ line([341,366],[289,300],lw=.9,color=red);line([467,479],[301,293],lw=.9,color=red)
+ c=axes(754,52.8,10,239.7)
+ bar=fig.colorbar(im,cax=c,ticks=np.arange(0,21,2))
+ bar.ax.tick_params(labelsize=17.7*fit,pad=3);bar.outline.set_linewidth(.55)
+ txt(807,172.65,'Temperature fluctuation (K)',21.2,rotation=90)
  save(fig,'exp_temp_fluctuations_Compressed_ae')
  raise SystemExit(0)
 

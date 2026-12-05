@@ -9,7 +9,7 @@
 - 对 8 个工况取等权平均：2R 相对 0.25R，MZM 峰峰值增量为同构 **+0.2678 K**、Hetero 2×2 **+0.3018 K**。这是端点变化量，不是绝对波动。
 - [independent_axes.csv](reference/independent_axes.csv) 记录正式图的纵轴范围与刻度；`batch` 为与 Fig.15 一致的相对时序 ID。
 
-从仓库根目录运行 `python fig16_experiment/scripts/redraw.py` 可复绘。逐工况复算所需的网格输入与时序由作者留存。按[共享热求解环境](../thermal_tools/simulation/README.md)的路径说明设置输入后，例如：
+从仓库根目录运行 `python fig16_experiment/scripts/redraw.py` 可复绘。构建[共享求解环境](../thermal_tools/simulation/README.md)后，脚本默认读取仓库随附的网格输入和时序。逐工况复算示例：
 
 ```bash
 python fig16_experiment/scripts/simulate.py --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2

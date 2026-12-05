@@ -1,6 +1,6 @@
 # Fig.15–16 共享热仿真
 
-复算入口见 [Fig.15](../../fig15_experiment/README.md) 和 [Fig.16](../../fig16_experiment/README.md)。此目录包含求解器及复算入口。精确回放另需作者留存的热网格输入和原生功耗时序，公开仓库不包含它们。B=16/B=128 映射到时序 ID 256/512；Tile 改变时不换时序。
+复算入口见 [Fig.15](../../fig15_experiment/README.md) 和 [Fig.16](../../fig16_experiment/README.md)。此目录包含求解器、复算入口及其完整输入。B=16/B=128 映射到时序 ID 256/512；Tile 改变时不换时序。
 
 ```bash
 python -m pip install -r thermal_tools/simulation/requirements.txt
@@ -22,9 +22,9 @@ C 源码随 [HotSpot 许可](solver/LICENSE)分发；不附带本地二进制或
 
 ### 复算所需的归档输入
 
-向作者取得以下两个目录，放在本地（不提交至仓库），并通过 `--case-dir` 与 `--trace-dir` 传给各图的 `simulate.py`：
+`simulate.py` 默认从此处读取两个随附目录：
 
 - `cases/`：八个 `<tile>_<layout>` 子目录，每个含 `wafer_hotspot.config`，`roi.npz`，以及 `inputs/` 中的层配置、版图、`steps.ptrace` 和归档的 `basis_<panel>.ptrace.gz`。
 - `timing/`：四份压缩 CSV，一种模型 × 一种时序 ID 对应一份。包含 `dataset, qk_method, variant, lane, layer_id, global_start_us, global_end_us, active, layer_period_us, layer_start_us`，代码筛选 Code / Method 2。
 
-如归档目录直接保存在此处，命令里的两项路径参数可省略（`cases/`、`timing/` 已被 Git 忽略）。只复绘不需要取得这些求解输入。
+只有使用另存输入时才需要 `--case-dir` / `--trace-dir`；只复绘不读取这两个目录。

@@ -158,6 +158,8 @@ def run(args):
     if args.map:
         start=4*MESH**2
         grid=np.concatenate([np.ptp(Z[i:i+256]@W,axis=1) for i in range(start,start+MESH**2,256)])
+        with np.load(ROOT/f"fig15_experiment/reference/map_{layout}.npz") as reference_map:
+            np.testing.assert_allclose(grid.reshape(MESH,MESH),reference_map["grid"],rtol=0,atol=.003)
         np.savez_compressed(out/f"map_{layout}.npz",grid=grid.reshape(MESH,MESH),roi=cells-start,idx=cell-start)
     name=f"{args.panel}_{tile}_{layout}_{model}_B{args.batch}_{args.factor:g}R"
     (out/f"{name}.json").write_text(json.dumps(result,indent=2)+"\n")

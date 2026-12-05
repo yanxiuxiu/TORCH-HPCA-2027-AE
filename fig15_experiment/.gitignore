@@ -1,4 +1,2 @@
 outputs/
 __pycache__/
-/reference/map_*.npz
-/reference/geometry.json

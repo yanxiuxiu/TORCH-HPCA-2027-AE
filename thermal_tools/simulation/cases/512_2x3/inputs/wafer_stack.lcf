@@ -1,0 +1,62 @@
+# HotSpot grid-layer file (LCF)
+# <layer_number>
+# <has_lateral_heat_flow Y/N>
+# <has_power_dissipation Y/N>
+# <specific_heat>
+# <resistivity>
+# <thickness>
+# <floorplan_file>
+
+# Layer 0: logic_bottom
+0
+Y
+Y
+1630000
+0.00769230769231
+1.5e-05
+inputs/wafer_logic_bottom.flp
+
+# Layer 1: hbond_0
+1
+N
+N
+1550000
+0.984615384615
+1.3e-06
+inputs/wafer_hbond_0.flp
+
+# Layer 2: adc_dac_mid
+2
+Y
+Y
+1630000
+0.00769230769231
+2e-05
+inputs/wafer_adc_dac_mid.flp
+
+# Layer 3: hbond_1
+3
+N
+N
+1550000
+0.984615384615
+1.3e-06
+inputs/wafer_hbond_1.flp
+
+# Layer 4: optical_top
+4
+Y
+Y
+1626936.03983
+0.0347544833566
+5.222e-05
+inputs/wafer_optical_top.flp
+
+# Layer 5: top_tim
+5
+Y
+N
+4000000
+0.25
+2e-05
+inputs/wafer_top_tim.flp

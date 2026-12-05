@@ -178,10 +178,10 @@ def main(out,font_dir,data_dir):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument("--data-dir",type=Path,default=HERE.parent/"reference",help="Directory with author-archived plot traces")
+    p.add_argument("--data-dir",type=Path,default=HERE.parent/"reference",help="Directory with the plot traces (default: reference/)")
     p.add_argument('--output',type=Path,default=HERE.parent/'outputs')
     p.add_argument('--font-dir',type=Path,help='Optional directory containing calibri.ttf and calibrib.ttf')
     args=p.parse_args()
     if not all((args.data_dir/f).is_file() for f in ("operator_power_v2.csv","mzm_temperature.csv")):
-        p.error("Fig.17 plot traces are held by the authors: pass their directory with --data-dir (see README).")
+        p.error("The Fig.17 plot traces are missing: restore reference/ or provide --data-dir.")
     main(args.output.resolve(),args.font_dir,args.data_dir.resolve())
