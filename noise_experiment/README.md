@@ -2,6 +2,8 @@
 
 这个独立目录只复现论文噪声分析图：(a) 是原图的器件噪声示意，(b)–(f) 是五项灵敏度扫描，(g) 是标称跨阻放大器（transimpedance amplifier，TIA）设置下的信噪比（signal-to-noise ratio，SNR）。不依赖原实验目录、Visio、论文 PDF 或远程机器。
 
+[直接查看复现图件 / Browse the reproduced figures](figures/README.md)，无需运行代码。
+
 ## 从头复现
 
 在 WSL 或 Linux 的 Bash 中进入本目录。下面用 Python 3.10 创建隔离环境：

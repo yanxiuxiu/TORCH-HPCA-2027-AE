@@ -4,6 +4,10 @@
 
 [实验说明](noise_experiment/README.md) · [参考数据 / Reference data](noise_experiment/reference/)
 
+[全部图件 / All figures](noise_experiment/figures/README.md) · [合图 PDF / Full figure PDF](noise_experiment/figures/exp_NoiseAnalysis.pdf)
+
+[![复现总图 / Reproduced noise-analysis figure](noise_experiment/figures/exp_NoiseAnalysis.png)](noise_experiment/figures/exp_NoiseAnalysis.png)
+
 在 Linux 或 WSL 中运行以下命令，可重算论文噪声数据，并生成六张单图和一张完整合图。
 
 Run on Linux or WSL to recompute the noise data and render six standalone panels plus the full paper figure.
@@ -16,7 +20,7 @@ python -m pip install -r requirements.txt
 python reproduce.py
 ```
 
-图件 / Figures: `noise_experiment/outputs/figures/`.
+本地生成图件 / Local output: `noise_experiment/outputs/figures/`.
 
 只重画、不重跑 / Redraw from the included CSVs: `python plot_noise.py --data-dir reference`.
 
