@@ -1,0 +1,48 @@
+{
+  "tile_size": 512,
+  "chip_size": 128,
+  "chip_count": 16,
+  "wavelengths": 16,
+  "adc_reduction": 16,
+  "device_power_mw": {
+    "dac": 40,
+    "adc": 1.4,
+    "mzm": 2.25,
+    "pd_tia": 0.2
+  },
+  "sram": [
+    {
+      "count": 4,
+      "power_w": 1.5
+    },
+    {
+      "count": 12,
+      "power_w": 7.5
+    }
+  ],
+  "reference_chip_count": 16,
+  "reference_other": {
+    "noc_pj_per_byte_hop": 0.2,
+    "noc_tb_per_s": 48,
+    "noc_hops": 2,
+    "ucie_pj_per_bit": 0.35,
+    "ucie_tb_per_s": 8,
+    "vector_w": 15
+  },
+  "h100_count": 16,
+  "h100_power_w": {
+    "int8": 400,
+    "fp8": 700
+  },
+  "workloads": [
+    {"m": 1024, "k": 1024, "n": 1024, "mode": "full"},
+    {"m": 256, "k": 512, "n": 512, "mode": "partial"},
+    {"m": 2048, "k": 2048, "n": 4096, "mode": "full"},
+    {"m": 128, "k": 1024, "n": 512, "mode": "partial"},
+    {"m": 4096, "k": 1024, "n": 2048, "mode": "full"},
+    {"m": 256, "k": 512, "n": 384, "mode": "partial"},
+    {"m": 512, "k": 1024, "n": 384, "mode": "partial"},
+    {"m": 2048, "k": 2048, "n": 2048, "mode": "full"}
+  ]
+}
+
