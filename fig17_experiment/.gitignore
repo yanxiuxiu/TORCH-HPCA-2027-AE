@@ -1,0 +1,4 @@
+outputs/
+__pycache__/
+/reference/operator_power_v2.csv
+/reference/mzm_temperature.csv

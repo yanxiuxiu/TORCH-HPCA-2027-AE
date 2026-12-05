@@ -39,3 +39,15 @@ python simulate.py
 ```
 
 输出 / Outputs: `flex_tile_experiment/results/`.
+
+## 热仿真（Thermal Evaluation）
+
+| 论文图 | 实验与数据 | 论文 PDF |
+| --- | --- | --- |
+| Fig.15：MZM 温度波动 | [实验说明与复算](fig15_experiment/README.md) · [64 根柱和热图所标数值](fig15_experiment/reference/) | [exp_temp_fluctuations_Compressed_ae.pdf](fig15_experiment/figures/exp_temp_fluctuations_Compressed_ae.pdf) |
+| Fig.16：对流热阻敏感性 | [实验说明与复算](fig16_experiment/README.md) · [十档热阻结果](fig16_experiment/reference/) | [exp_cooling_sensitivity_ae.pdf](fig16_experiment/figures/exp_cooling_sensitivity_ae.pdf) |
+| Fig.17：逐算子功耗与 MZM 温度轨迹 | [实验说明与复算](fig17_experiment/README.md) · [轨迹关键数值](fig17_experiment/reference/) | [exp_powertrace_ae.pdf](fig17_experiment/figures/exp_powertrace_ae.pdf) |
+
+[复绘环境与数据核对](thermal_tools/README.md) · [Fig.15–16 共享求解器与输入说明](thermal_tools/simulation/README.md)
+
+三图的正式 PDF、绘图脚本和求解器均在仓库中。Fig.15(a)(b) 与 Fig.16 可以从随附结果重绘，Fig.15(c)(d) 使用定稿热图。Fig.17 公开关键数值，从轨迹重绘需要作者提供相应数据；重新求解也需要取得各图的归档仿真输入。

@@ -1,0 +1,29 @@
+{
+  "actual_dt_us": 0.4998960672022202,
+  "steps_per_layer": 3427,
+  "command": [
+    "-c",
+    "wafer_hotspot.config",
+    "-grid_layer_file",
+    "inputs/wafer_stack.lcf",
+    "-model_type",
+    "grid",
+    "-detailed_3D",
+    "on",
+    "-p",
+    "inputs/workload.ptrace",
+    "-o",
+    "outputs/workload.transient"
+  ],
+  "environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "TORCH_INIT_PTRACE": "inputs/initial_mean.ptrace",
+    "TORCH_INITIAL_GRID": "outputs/initial.grid.steady",
+    "TORCH_BASIS_PTRACE": "inputs/spatial_basis.ptrace",
+    "TORCH_SLIM_OUTPUT": "1"
+  },
+  "layer_count": 10,
+  "first_plot_layer": 7,
+  "probe": "chip_r1_c1__modulator_over_dac_top"
+}
