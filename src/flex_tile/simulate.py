@@ -12,7 +12,8 @@ import xlsxwriter
 
 from plot_power_breakdown import write_pdf
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = ROOT / "data" / "flex_tile"
 SHEET = "flexible_tile_power_breakdown"
 
 
@@ -225,11 +226,11 @@ def verify_against_reference(actual: Path, reference: Path) -> tuple[int, int]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=ROOT / "config.json")
-    parser.add_argument("--out-dir", type=Path, default=ROOT / "results")
+    parser.add_argument("--config", type=Path, default=DATA_DIR / "config.json")
+    parser.add_argument("--out-dir", type=Path, default=ROOT / "outputs" / "flex_tile")
     parser.add_argument("--verify", action="store_true",
-                        help="Compare generated workbook cell-by-cell against reference/flexible_tile.xlsx")
-    parser.add_argument("--reference", type=Path, default=ROOT / "reference/flexible_tile.xlsx",
+                        help="Compare generated workbook cell-by-cell against data/flex_tile/reference/flexible_tile.xlsx")
+    parser.add_argument("--reference", type=Path, default=DATA_DIR / "reference" / "flexible_tile.xlsx",
                         help="Reference XLSX path used with --verify")
     args = parser.parse_args()
     cfg = load_config(args.config)

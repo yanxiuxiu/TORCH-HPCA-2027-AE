@@ -1,3 +1,0 @@
-numpy>=2.0,<3
-matplotlib>=3.9,<4
-PyMuPDF>=1.24,<2

@@ -1,6 +1,0 @@
-*.o
-*.d
-*.a
-/hotspot
-/hotfloorplan
-/export

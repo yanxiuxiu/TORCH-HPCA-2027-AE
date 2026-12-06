@@ -17,6 +17,7 @@ from transient import check, inputs, response, select
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+DATA_DIR = ROOT / "data/thermal"
 MESH = 256
 CHIP_LAYERS = 6
 LAYOUTS = ("hom", "3x3", "2x3", "2x2")
@@ -27,7 +28,7 @@ FACTORS = (.125, .25, .5, .75, 1., 1.25, 1.5, 2., 4., 8.)
 
 def archived(figure):
     name = "bars" if figure == 15 else "points"
-    path = ROOT / f"fig{figure}_experiment/reference/{name}.json"
+    path = DATA_DIR / f"fig{figure}/{name}.json"
     return json.loads(path.read_text())
 
 
@@ -153,7 +154,7 @@ def run(args):
     if args.map:
         start=4*MESH**2
         grid=np.concatenate([np.ptp(Z[i:i+256]@W,axis=1) for i in range(start,start+MESH**2,256)])
-        with np.load(ROOT/f"fig15_experiment/reference/map_{layout}.npz") as reference_map:
+        with np.load(DATA_DIR / f"fig15/map_{layout}.npz") as reference_map:
             np.testing.assert_allclose(grid.reshape(MESH,MESH),reference_map["grid"],rtol=0,atol=.003)
         np.savez_compressed(out/f"map_{layout}.npz",grid=grid.reshape(MESH,MESH),roi=cells-start,idx=cell-start)
     name=f"{args.panel}_{tile}_{layout}_{model}_B{args.batch}_{args.factor:g}R"
@@ -173,17 +174,17 @@ def main():
     p.add_argument("--panel",choices=("a","b"),default="b")
     p.add_argument("--factor",type=float,choices=FACTORS,default=1.)
     p.add_argument("--map",action="store_true")
-    p.add_argument("--case-dir", type=Path, default=HERE/"cases", help="Author-archived thermal fixtures")
-    p.add_argument("--trace-dir", type=Path, default=HERE/"timing", help="Author-archived Code/m2 schedules")
-    p.add_argument("--exporter",type=Path,default=HERE/"solver/export")
+    p.add_argument("--case-dir", type=Path, default=DATA_DIR/"cases", help="Author-archived thermal fixtures")
+    p.add_argument("--trace-dir", type=Path, default=DATA_DIR/"timing", help="Author-archived Code/m2 schedules")
+    p.add_argument("--exporter",type=Path,default=ROOT/"solver/export")
     p.add_argument("--output",type=Path)
     args=p.parse_args()
     if args.output is None:
-        args.output=ROOT/f"fig{args.figure}_experiment/outputs/simulation"
+        args.output=ROOT/f"outputs/fig{args.figure}/simulation"
     args.case_dir=args.case_dir.resolve()
     args.trace_dir=args.trace_dir.resolve()
     if not (args.case_dir/f"{args.tile}_{args.layout}/inputs/wafer_stack.lcf").is_file() or not list(args.trace_dir.glob("*.csv.gz")):
-        p.error("Archived solver inputs not found. Supply --case-dir and --trace-dir (see the simulation README).")
+        p.error("Archived solver inputs not found. Supply --case-dir and --trace-dir.")
     run(args)
 
 

@@ -9,7 +9,8 @@ import tempfile
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = ROOT / "data/thermal/fig17"
 
 
 def main():
@@ -17,19 +18,19 @@ def main():
     parser.add_argument(
         "--hotspot",
         type=Path,
-        default=ROOT.parent / "thermal_tools/simulation/solver/hotspot",
-        help="Path to the compiled HotSpot binary (built via thermal_tools/simulation/solver)",
+        default=ROOT / "solver/hotspot",
+        help="Path to the compiled HotSpot binary (built via solver/)",
     )
-    parser.add_argument("--inputs", type=Path, default=ROOT / "simulation/inputs",
+    parser.add_argument("--inputs", type=Path, default=DATA_DIR / "simulation/inputs",
                         help="Directory of fixed-input traces and HotSpot floorplans")
-    parser.add_argument("--reference", type=Path, default=ROOT / "reference/mzm_temperature.csv",
+    parser.add_argument("--reference", type=Path, default=DATA_DIR / "reference/mzm_temperature.csv",
                         help="Optional author-archived CSV for sample-by-sample comparison")
-    parser.add_argument("--output", type=Path, default=ROOT / "outputs/simulation")
+    parser.add_argument("--output", type=Path, default=ROOT / "outputs/fig17/simulation")
     args = parser.parse_args()
     hotspot = args.hotspot.resolve(strict=True)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    case = ROOT / "simulation"
+    case = DATA_DIR / "simulation"
     inputs = args.inputs.resolve()
     if not (inputs / "workload.ptrace.gz").is_file():
         parser.error(f"Archived input is missing from {inputs}; supply --inputs (see README).")
@@ -58,7 +59,7 @@ def main():
     output = np.column_stack((t,y))
     np.savetxt(out / "mzm_temperature.csv", output, delimiter=",", comments="",
                header="time_ms,sim_MZM_K", fmt="%.12f")
-    metrics=json.loads((ROOT / "reference/metrics.json").read_text())
+    metrics=json.loads((DATA_DIR / "reference/metrics.json").read_text())
     np.testing.assert_allclose([y.min(),y.max(),np.ptp(y)],
                                [metrics["mzm_min_K"],metrics["mzm_max_K"],metrics["mzm_ptp_K"]],
                                rtol=0,atol=2e-5)

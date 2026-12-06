@@ -22,6 +22,5 @@ SOFTWARE.
 
 ---
 Third-party notice:
-The HotSpot C source code under `thermal_tools/simulation/solver/` is
-redistributed under its original license; see
-`thermal_tools/simulation/solver/LICENSE`.
+The HotSpot C source code under `solver/` is redistributed under its original
+license; see `solver/LICENSE`.

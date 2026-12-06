@@ -12,14 +12,14 @@ from pypdf import PdfReader,PdfWriter
 
 from plot_support import configure_font, ghostscript
 
-ROOT=Path(__file__).resolve().parent.parent
+ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser(description='Replot the stable archived Fig.15 or Fig.16')
 parser.add_argument('figure', choices=('15','16'))
 parser.add_argument('--output',type=Path)
 parser.add_argument('--font-dir',type=Path,help='Optional directory containing calibri.ttf and calibrib.ttf')
 args=parser.parse_args()
-D=ROOT/f'fig{args.figure}_experiment'/'reference'
-O=(args.output or D.parent/'outputs').resolve()
+D=ROOT/'data'/'thermal'/f'fig{args.figure}'
+O=(args.output or ROOT/'outputs'/f'fig{args.figure}').resolve()
 O.mkdir(parents=True,exist_ok=True)
 GS=ghostscript()
 font=configure_font(fm,args.font_dir)

@@ -13,11 +13,10 @@ from matplotlib.patches import ConnectionPatch, Rectangle
 import numpy as np
 from pypdf import PdfReader, PdfWriter
 
-HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE.parents[1]/'thermal_tools'))
+ROOT=Path(__file__).resolve().parents[2]
 from plot_support import configure_font, ghostscript
 
-METRICS=HERE.parent/'reference/metrics.json'
+METRICS=ROOT/'data/thermal/fig17/reference/metrics.json'
 BLUE,ORANGE,GREEN,RED,BLACK='#0077b6','#d99100','#009e73','#B22222','#292929'
 PURPLE='#8E44AD'
 
@@ -176,10 +175,10 @@ def main(out,font_dir,data_dir):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument("--data-dir",type=Path,default=HERE.parent/"reference",help="Directory with the plot traces (default: reference/)")
-    p.add_argument('--output',type=Path,default=HERE.parent/'outputs')
+    p.add_argument("--data-dir",type=Path,default=ROOT/"data/thermal/fig17/reference",help="Directory with the plot traces (default: data/thermal/fig17/reference/)")
+    p.add_argument('--output',type=Path,default=ROOT/'outputs/fig17')
     p.add_argument('--font-dir',type=Path,help='Optional directory containing calibri.ttf and calibrib.ttf')
     args=p.parse_args()
     if not all((args.data_dir/f).is_file() for f in ("operator_power_v2.csv","mzm_temperature.csv")):
-        p.error("The Fig.17 plot traces are missing: restore reference/ or provide --data-dir.")
+        p.error("The Fig.17 plot traces are missing: restore data/thermal/fig17/reference/ or provide --data-dir.")
     main(args.output.resolve(),args.font_dir,args.data_dir.resolve())

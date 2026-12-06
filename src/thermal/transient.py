@@ -7,7 +7,7 @@ from scipy import signal
 import peak as guard
 
 guard.EPS=.003
-TIMING_DIR=Path(__file__).resolve().parent/'timing'
+TIMING_DIR=Path(__file__).resolve().parents[2]/'data/thermal/timing'
 LANES={'光GEMM':0,'电GEMM':1,'光算子电通信':2,'电GEMM电通信':2,'HBM I/O':2,'电非线性':None}
 
 def trace_csv(path):

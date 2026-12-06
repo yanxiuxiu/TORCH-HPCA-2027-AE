@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from pypdf import PdfReader
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 NAMES = {15: "exp_temp_fluctuations_Compressed_ae.pdf", 16: "exp_cooling_sensitivity_ae.pdf",
          17: "exp_powertrace_ae.pdf"}
 LAYOUTS = ("hom", "3x3", "2x3", "2x2")
@@ -23,9 +23,9 @@ def main():
     p.add_argument("--rendered", type=Path, help="Also check the PDFs redrawn to this directory.")
     p.add_argument("--fig17-data-dir", type=Path, help="Alternate directory with the Fig.17 plot traces.")
     args = p.parse_args()
-    p15 = ROOT / "fig15_experiment/reference"
-    p16 = ROOT / "fig16_experiment/reference"
-    p17 = ROOT / "fig17_experiment/reference"
+    p15 = ROOT / "data/thermal/fig15"
+    p16 = ROOT / "data/thermal/fig16"
+    p17 = ROOT / "data/thermal/fig17/reference"
     arr = json.loads((p15 / "bars.json").read_text())
     sweep = json.loads((p16 / "points.json").read_text())
     bars = {(r["panel"], *key(r)):r for r in arr}
@@ -69,7 +69,7 @@ def main():
     np.testing.assert_allclose([np.average([float(r["analog_W"]) for r in rows],weights=dur),(y.max()+y.min())/2,np.ptp(y)],
                                [analog,midpoint,ptp],rtol=0,atol=1e-8)
     for fig,name in NAMES.items():
-        pdfs=[ROOT/f"fig{fig}_experiment/figures"/name]
+        pdfs=[ROOT/f"figures/fig{fig}"/name]
         if args.rendered:
             pdfs.append(args.rendered/name)
         for pdf in pdfs:

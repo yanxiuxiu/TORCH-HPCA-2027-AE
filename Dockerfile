@@ -28,7 +28,6 @@ ENV PATH="/opt/venv/bin:${PATH}" \
 
 COPY . /workspace
 
-# Pre-build the shared HotSpot binaries (hotspot + export)
-RUN make -C thermal_tools/simulation/solver -j4 SUPERLU=1 export
+RUN make -C solver -j4 SUPERLU=1 export
 
 CMD ["make", "quick"]

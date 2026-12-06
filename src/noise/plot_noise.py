@@ -17,9 +17,10 @@ from run_noise_experiments import CSV_NAME as SENSITIVITY_CSV, RELATIVE_ERROR_TH
 from run_snr_experiments import CSV_NAME as SNR_CSV
 
 
-ROOT = Path(__file__).resolve().parent
-DEFAULT_OUTPUT = ROOT / "outputs"
-SCHEMATIC = ROOT / "assets" / "noise_modeling.pdf"
+ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = ROOT / "data" / "noise"
+DEFAULT_OUTPUT = ROOT / "outputs" / "noise"
+SCHEMATIC = DATA_DIR / "assets" / "noise_modeling.pdf"
 DPI = 300
 PANEL_MARGIN_PT = 2.52
 LABEL_PT = 18
