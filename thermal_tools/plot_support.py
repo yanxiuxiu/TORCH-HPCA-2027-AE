@@ -1,4 +1,3 @@
-"""Environment helpers for thermal figure rendering."""
 import shutil
 
 

@@ -1,4 +1,3 @@
-"""Sparse projected HotSpot solve with Intel oneMKL PARDISO."""
 from pathlib import Path
 import ctypes
 import os

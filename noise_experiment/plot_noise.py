@@ -1,5 +1,3 @@
-"""Render the six panels and the vector paper figure from the final CSVs."""
-
 import argparse
 from collections import defaultdict
 import csv
@@ -64,8 +62,7 @@ def plot_style():
         family = "DejaVu Sans"
         bold.set_family(family)
         bold_font = font_manager.findfont(bold, fallback_to_default=False)
-    # DejaVu is wider than Calibri at the same point size. Keep the paper's
-    # axis positions and make room for tick labels in a font-free environment.
+    bold_font = str(bold_font.path) if hasattr(bold_font, "path") else str(bold_font)
     scale = 1 if family == "Calibri" else .80
     return bold_font, {
         "font.family": family, "font.weight": "bold", "font.size": 30 * scale,
@@ -119,13 +116,11 @@ def plot_snr(ax, series):
 
 
 def fit_text(fig, text, width):
-    """Shrink a long text label to fit its allotted horizontal space."""
     while text.get_window_extent(fig.canvas.get_renderer()).width > width:
         text.set_fontsize(text.get_fontsize() - 1)
 
 
 def place_grid_labels(fig, axes, label_size):
-    """Align each row's axis labels and place (b)-(g) just to their left."""
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     for row, letters in zip(axes, ("bcd", "efg")):
@@ -145,7 +140,6 @@ def place_grid_labels(fig, axes, label_size):
             ax.xaxis.set_label_coords((left + right) / 2 / fig.bbox.width,
                                       baseline / fig.bbox.height, transform=fig.transFigure)
             marker.set_y((baseline - 3) / fig.bbox.height)
-            # The longest title must also fit with the wider portable font.
             half_panel = min(ax.bbox.x0 + ax.bbox.width / 2,
                              fig.bbox.width - ax.bbox.x0 - ax.bbox.width / 2,
                              (row[1].bbox.x0 - row[0].bbox.x0) / 2)

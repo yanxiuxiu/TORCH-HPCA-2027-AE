@@ -1,4 +1,3 @@
-"""将同一批仿真结果画成双轴功耗分解图（矢量 PDF）。"""
 import math
 
 from reportlab.lib.colors import HexColor
@@ -13,7 +12,6 @@ INK = "#111111"
 
 
 def axis_scale(maximum, default_top, default_step):
-    """默认复现参考图；参数改变并超出显示范围时扩展坐标轴。"""
     if maximum <= default_top * 0.96:
         return default_top, default_step
     rough = maximum * 1.1 / 4
@@ -94,7 +92,6 @@ def write_pdf(path, results, chip_size):
     for i, (x, r) in enumerate(zip(xs, results)):
         text("Tile" if i % 2 == 0 else "CA", x, 30, 16)
         if i % 2 == 0:
-            # PDF 的横轴是以 chip_size 为单位的 M、K、N，不从文字标签反推。
             shape = "[" + ",".join(f"{d/chip_size:g}" for d in r.workload.shape) + "]"
             label_size = min(15, (cell * 2 - 7) * 15 / stringWidth(shape, FONT, 15))
             text(shape, x + cell/2, 9, label_size)
@@ -107,7 +104,6 @@ def write_pdf(path, results, chip_size):
     rotated("Optical Power (W)", 14, 77, 90, 16)
     rotated("Energy Efficiency", 791, 77, -90, 16)
 
-    # 顶部一行图例，保持参考图的色序与标记。
     legend = [*POWER_SERIES, ("Energy efficiency", EFFICIENCY_COLOR)]
     size, mark, gap, between = 15.5, 20, 7, 20
     lengths = [mark + gap + stringWidth(label, FONT, size) for label, _ in legend]

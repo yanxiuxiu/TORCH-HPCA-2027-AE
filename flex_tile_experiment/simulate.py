@@ -1,4 +1,3 @@
-"""Compute and export the Flexible Tile vs. Chips Array power breakdown and efficiency."""
 from __future__ import annotations
 
 import argparse
@@ -41,7 +40,7 @@ class Result:
     optical_w: float
     package_w: float
     efficiency: float
-    performance: int = 1  # Normalized performance baseline constant (1.0).
+    performance: int = 1
 
 
 def load_config(path: Path) -> dict:
@@ -66,7 +65,6 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
         if w.mode not in ("full", "partial") or any(type(x) is not int or x <= 0 for x in w.shape):
             raise ValueError(f"Invalid workload {w}: dimensions must be positive integers and mode must be 'full' or 'partial'.")
 
-    # Per-chip optical device counts multiplied by per-device power (mW -> W).
     mzm_count = 2 * chip * wavelengths
     component_count = (2 * chip + mzm_count, chip**2 * wavelengths / adc_reduction,
                        mzm_count, 2 * chip**2)
@@ -74,7 +72,6 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
     chip_w = tuple(n * (per_device[key] * 0.001) for key, n in zip(
         ("dac", "adc", "mzm", "pd_tia"), component_count
     ))
-    # Per-chip non-optical overhead: SRAM + NoC/UCIe/Vector power.
     sram = cfg["sram"]
     sram_w = sum(entry["count"] * entry["power_w"] for entry in sram)
     other = cfg["reference_other"]
@@ -85,7 +82,6 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
         entry["count"] for entry in sram
     )
 
-    # Full-scale workloads use the full tile/array; partial workloads scale by M and N.
     runs = []
     for w in workloads:
         if w.mode == "full":
@@ -105,7 +101,6 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
                 raise ValueError(f"{w.label} {architecture}: total optical power must be finite and positive.")
             runs.append((w, architecture, component_w, total))
 
-    # Normalize efficiency against the maximum optical power across the first 7 workloads (14 columns).
     reference = max(run[3] for run in runs[:14])
     return chip_w, chip_overhead_w, [
         Result(w, architecture, components, total, total + chip_overhead_w * count,
@@ -137,7 +132,6 @@ def _set_iteration(path: Path) -> None:
 
 def write_xlsx(path: Path, cfg: dict, chip_w: tuple[float, ...], chip_overhead_w: float,
                results: list[Result]) -> None:
-    """Write values-only A1:Q25 workbook matching the paper breakdown layout."""
     with xlsxwriter.Workbook(path, {"strings_to_formulas": False}) as workbook:
         workbook.set_calc_mode("auto_except_tables")
         sheet = workbook.add_worksheet(SHEET)
@@ -211,7 +205,6 @@ def _read_xlsx_cells(path: Path) -> dict[str, str | float]:
 
 
 def verify_against_reference(actual: Path, reference: Path) -> tuple[int, int]:
-    """Compare every non-empty cell of the generated workbook against the archived reference."""
     act = _read_xlsx_cells(actual)
     ref = _read_xlsx_cells(reference)
     if set(act) != set(ref):

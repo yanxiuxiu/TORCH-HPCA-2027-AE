@@ -1,4 +1,3 @@
-"""Cross-check the three final thermal datasets and their one-page PDFs."""
 from argparse import ArgumentParser
 import csv
 import json

@@ -1,5 +1,3 @@
-"""Reproduce the five sensitivity sweeps in panels (b)-(f)."""
-
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +20,6 @@ CSV_NAME = "sensitivity_final_results.csv"
 
 
 def normalized_inputs(rng, n_trial=N_TRIAL):
-    """Generate X,Y ~ Uniform(0,1), then normalize mean square to 1 per trial."""
     x = rng.uniform(0.0, 1.0, size=(n_trial, T, LAMBDA))
     y = rng.uniform(0.0, 1.0, size=(n_trial, T, LAMBDA))
 
@@ -50,7 +47,6 @@ def run_modulator_sweep(rng, sigmas):
 
 
 def signed_mux_theta(delta):
-    # Static model A: 4 MZIs on X plus 4 MZIs on Y, all with the same residual.
     return -delta**2
 
 
@@ -59,7 +55,6 @@ def signed_phase(delta):
 
 
 def signed_wdm_mux(delta):
-    # For the simplest signed sweep, every wavelength and MZI has the same residual.
     return -delta**2
 
 
@@ -78,7 +73,6 @@ def signed_wdm_coupler(rng, delta):
 
 def run(output_dir: Path) -> Path:
     modulator_rmsre = run_modulator_sweep(np.random.default_rng(SEED), MODULATOR_SIGMAS)
-    # The signed coupler sweep has its own stream, as in the accepted run.
     signed_rng = np.random.default_rng(SEED + 1)
     signed_results = {
         "mux_theta": signed_mux_theta(SIGNED_SWEEPS["mux_theta"]),

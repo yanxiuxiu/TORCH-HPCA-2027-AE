@@ -1,4 +1,3 @@
-"""按 Fig.15/16 原始 PDF 的点尺寸、比例和字号复绘；不修改稳定版数据。"""
 from pathlib import Path
 import argparse
 import csv,json,re,subprocess
@@ -28,7 +27,6 @@ fit=1 if font in ('Calibri','Carlito') else .82
 mpl.rcParams.update({'font.family':font,'font.weight':'bold','axes.linewidth':1.35,'pdf.fonttype':42,'axes.unicode_minus':False,'xtick.major.size':0,'ytick.major.size':0})
 T=(256,512);L=('hom','3x3','2x3','2x2');W=[(m,b) for m in ('GPT76B','OPT175B') for b in T]
 groups=[(t,m,b) for t in T for m,b in W]
-# Trace identifiers stay unchanged; AE uses the original workload labels.
 PAPER_BATCH={256:16,512:128}
 def batch_label(b):return PAPER_BATCH[b]
 red='#d62828';blue='#cfe3f3'
@@ -51,7 +49,6 @@ def make(w,h):
 
 def save(fig,name):
  raw=O/(name+'_raw.pdf');pdf=O/(name+'.pdf');png=O/(name+'.png')
- # 不画覆盖整页的白矩形；让 Ghostscript 给出实测非留白边界。
  fig.savefig(raw,dpi=288,transparent=True);plt.close(fig)
  got=subprocess.run([GS,'-q','-dBATCH','-dNOPAUSE','-sDEVICE=bbox',str(raw)],check=True,capture_output=True,text=True)
  x1,y1,x2,y2=map(float,re.search(r'HiResBoundingBox: ([^\n]+)',got.stderr).group(1).split())
@@ -65,7 +62,6 @@ def save(fig,name):
  raw.unlink()
 
 if args.figure=='15':
- # Fig.15：原图上下两条柱图区、浅蓝热图区及共享图例。
  fig,axes,txt,line,box=make(855.93,703.236)
  names=['Homogeneous','Hetero 3×3','Hetero 2×3','Hetero 2×2'];colors=['#bc4c49','#f99741','#ffd640','#4f81bd']
  for x,c,n in zip([119,338,516,695],colors,names):
@@ -127,7 +123,6 @@ if args.figure=='15':
  save(fig,'exp_temp_fluctuations_Compressed_ae')
  raise SystemExit(0)
 
-# Fig.16：沿用原图 2×4 版面，按子图数据各自给定对数纵轴。
 fig,axes,txt,line,box=make(1182.594,417.6)
 F=(.25,.5,.75,1.,1.25,1.5,2.)
 cols=['#0073b2','#50ade0','#009e73','#282828','#e8a000','#d65b00','#cd78a9']
@@ -144,7 +139,7 @@ ticks_schema=[
  [(.2,.5,1,2,3),(.5,1,2,4),(.25,.5,1,2,3),(.5,1,2,5)]
 ]
 limits=[]
-margin_x=.105 # 给两端标记留出空间，不压在纵轴或图框上
+margin_x=.105
 for r,t in enumerate(T):
  y=238.2 if r==0 else 74.4
  txt(47.5,y+56.5,f'{t}×{t} Tile',30 if fit==1 else 24,rotation=90)
@@ -157,10 +152,8 @@ for r,t in enumerate(T):
   vmin,vmax=vec.min(),vec.max()
   ticks=np.array(ticks_schema[r][j])
   lo=min(ticks[0],vmin)*([.91,.94,.94,.93][j] if r else [.93,.95,.94,.93][j]);hi=max(ticks[-1],vmax)*([1.11,1.08,1.09,1.07][j] if r else [1.09,1.1,1.08,1.10][j])
-  # 上下至少留一个标记半径，避免首末点与边线相切。
   bottom,top=np.log([lo,hi]);bottom=min(bottom,(np.log(vmin)-.052*top)/.948);top=max(top,(np.log(vmax)-.052*bottom)/.948)
   lo,hi=np.exp([bottom,top])
-  # 1 K 和 2 K 要保留；普通刻度过密时去掉次要刻度。
   kept=[1.,2.]
   for v in ticks:
    if all(112*abs(np.log(v/k))/(top-bottom)>=20.5 for k in kept):kept.append(v)

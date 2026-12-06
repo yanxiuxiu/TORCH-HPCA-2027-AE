@@ -1,4 +1,3 @@
-"""Replay one final Fig.15 or Fig.16 case at its archived thermal resistance."""
 import argparse
 import gzip
 import json
@@ -33,7 +32,6 @@ def archived(figure):
 
 
 def network(exporter, cases, tile, layout, panel, resistance):
-    """Export G, C and the power basis from the bundled HotSpot layer stack."""
     fixture = cases / f"{tile}_{layout}"
     with tempfile.TemporaryDirectory(prefix="torch-grid-") as name:
         wd = Path(name)
@@ -42,9 +40,6 @@ def network(exporter, cases, tile, layout, panel, resistance):
         basis = fixture / f"inputs/basis_{panel}.ptrace.gz"
         target = wd / "inputs/basis.ptrace"
         if is_aggregate_hetero:
-            # The archived aggregate fixture exports rows base/E/comm/reference.
-            # Reuse the unchanged optical basis from the matching layout's (a)
-            # fixture, then export the final effective basis in base/E/O/comm order.
             with gzip.open(basis, "rt") as file:
                 names_b = file.readline().split()
                 data_b = np.loadtxt(file)

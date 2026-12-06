@@ -1,4 +1,3 @@
-"""Original Code/m2 activity and thermal signal reduction."""
 from collections import defaultdict
 from functools import lru_cache
 import csv,gzip,math
@@ -76,7 +75,6 @@ def inputs(m,b,changed):
     assert -step-1e-6<=t[0]<=0 and t[1]>0
     mix=-t[0]/(t[1]-t[0]);t[0]=0.
     x=u[:,[1,2] if changed else [1]]-duty[[0,2] if changed else [0]]
-    # 前九层把连续同档合并为等比递推；第十层按全部采样点计算。
     head=x[:start]
     idx=np.r_[0,np.flatnonzero(np.any(abs(np.diff(head,axis=0))>2e-8,axis=1))+1,len(head)]
     h=np.add.reduceat(head,idx[:-1],axis=0)/np.diff(idx)[:,None]
@@ -92,7 +90,6 @@ def response(r,I,dt,steps,h,x,mix):
         w[i]=signal.lfilter([dt*v],[1,-v],x@inp[i],zi=[v*z[i]])[0]
     w[:,0]+=mix*(w[:,1]-w[:,0]);return w
 def select(Z,W):
-    # 每 128 点对各模态取上下界，剔除不可能超过当前最大峰峰值的点。
     j=np.arange(0,W.shape[1],128)
     lo=np.minimum.reduceat(W,j,axis=1);hi=np.maximum.reduceat(W,j,axis=1)
     mid=(hi+lo)/2;rad=(hi-lo)/2
@@ -112,7 +109,6 @@ def check(ss,Z,r,I,es,on,duty):
  for i,dt in enumerate(np.diff(es)):
   w[:,i+1]=w[:,i]+(I@(on[i]-duty)-r*w[:,i])*guard.phi(r,dt)
  lo=w.min(1);hi=w.max(1);mid=(lo+hi)/2;rad=(hi-lo)/2
- # 逐段恒定驱动下各模态单调，端点各自的取值范围给出全程包络。
  upper=ss+Z@mid+abs(Z)@rad
  trial=np.argpartition(ss,-192)[-192:];best=(ss[trial,None]+Z[trial]@w).max()
  which=np.flatnonzero(upper>=best-1e-7)

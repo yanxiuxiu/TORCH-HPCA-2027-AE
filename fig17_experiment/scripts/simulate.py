@@ -1,4 +1,3 @@
-"""Replay the fixed-input Fig.17(c) HotSpot case, without temperature scaling."""
 import argparse
 import gzip
 import json

@@ -1,5 +1,3 @@
-"""Reproduce the overall noise model in panel (g), using nominal TIA noise."""
-
 from pathlib import Path
 
 import numpy as np

@@ -1,5 +1,3 @@
-"""Run the final Monte Carlo experiments, check the data, and redraw the paper figure."""
-
 import argparse
 import csv
 from math import isclose
@@ -11,7 +9,6 @@ from plot_noise import DEFAULT_OUTPUT, ROOT, plot
 
 
 def check_results(actual: Path, expected: Path) -> int:
-    """Check all columns against the paper data, allowing floating-point roundoff."""
     with actual.open(encoding="utf-8", newline="") as f:
         actual_header, *actual_rows = csv.reader(f)
     with expected.open(encoding="utf-8", newline="") as f:

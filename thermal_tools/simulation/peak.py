@@ -1,4 +1,3 @@
-"""全芯片时间搜索：沿用 iso120 的逐段指数弦误差界；强迫项取三个独立活动通道。"""
 import numpy as np
 EPS=.012
 def phi(r,t):return -np.expm1(-r*t)/r
@@ -16,13 +15,10 @@ def peak(T,Z,r,inp,es,states,duty):
   blocks.append(tr[:,:-1]);dts.extend(np.diff(ts));slopes.append(u[:,None]-r[:,None]*tr[:,:-1]);state=tr[:,-1].copy()
  w=np.column_stack([*blocks,state]);dk=np.column_stack(slopes);dt=np.array(dts);dw=np.diff(w,axis=1)
  err=abs(dw)*coeff(r,dt)
- # First find a lower bound over every node, including t=0.
  best=-np.inf;win=0;bs=512
  for o in range(0,len(T),bs):
   v=T[o:o+bs,None]+Z[o:o+bs]@w;k=np.argmax(v);val=v.ravel()[k]
   if val>best:best=val;win=o+k//v.shape[1]
- # Upper bound on each interval = larger endpoint + bound on deviation from its chord.
- # Each scalar exponential has its own analytically bounded chord error.
  active={}
  for o in range(0,len(T),bs):
   M=Z[o:o+bs];pts=T[o:o+bs,None]+M@w;ub=np.maximum(pts[:,:-1],pts[:,1:])+abs(M)@err

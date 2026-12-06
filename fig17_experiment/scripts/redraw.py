@@ -1,4 +1,3 @@
-"""Redraw Fig. 17 from the archived V2 power and selected unscaled HotSpot MZM trace."""
 import argparse
 import csv
 import json
@@ -154,7 +153,6 @@ def main(out,font_dir,data_dir):
     c.get_xticklabels()[-1].set_ha('right')
     midpoint=float((y.min()+y.max())*.5)
     c.set_yticks([348.6,349.1,349.6])
-    # Keep the requested regular tick and avoid a second line beside the true calibration reference.
     c.yaxis.get_major_ticks()[1].gridline.set_visible(False)
     for v in np.arange(6,11)*p:
         c.axvline(v,color='#c6ccd4',ls=':',lw=.8,zorder=0)
