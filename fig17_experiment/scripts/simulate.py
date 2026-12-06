@@ -15,7 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hotspot", type=Path, default=ROOT / "solver/hotspot")
+    parser.add_argument(
+        "--hotspot",
+        type=Path,
+        default=ROOT.parent / "thermal_tools/simulation/solver/hotspot",
+        help="Path to the compiled HotSpot binary (built via thermal_tools/simulation/solver)",
+    )
     parser.add_argument("--inputs", type=Path, default=ROOT / "simulation/inputs",
                         help="Directory of fixed-input traces and HotSpot floorplans")
     parser.add_argument("--reference", type=Path, default=ROOT / "reference/mzm_temperature.csv",

@@ -222,7 +222,7 @@ filelist:
 		  tofig.pl grid_thermal_map.pl \
 		  Makefile
 clean:
-	$(RM) *.$(OEXT) *.obj *.d core *~ Makefile.bak hotspot hotfloorplan libhotspot.$(LEXT)
+	$(RM) *.$(OEXT) *.obj *.d core *~ Makefile.bak hotspot hotfloorplan export libhotspot.$(LEXT)
 
 cleano:
 	$(RM) *.$(OEXT) *.obj

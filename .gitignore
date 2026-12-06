@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Generated experiment outputs
+outputs/
+results/
+results-*/
+*.tmp
+
+# Compiled solver binaries and objects
+thermal_tools/simulation/solver/hotspot
+thermal_tools/simulation/solver/export
+thermal_tools/simulation/solver/hotfloorplan
+thermal_tools/simulation/solver/*.o
+thermal_tools/simulation/solver/*.d
+thermal_tools/simulation/solver/*.a
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

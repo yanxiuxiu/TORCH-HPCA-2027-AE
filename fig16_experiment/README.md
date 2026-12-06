@@ -1,18 +1,28 @@
-# Fig.16 — 散热敏感性
+# Fig. 16 — Cooling Sensitivity
 
-[论文 PDF](figures/exp_cooling_sensitivity_ae.pdf) · [预览](figures/exp_cooling_sensitivity_ae.png) · [复绘环境](../thermal_tools/README.md)
+[Paper PDF](figures/exp_cooling_sensitivity_ae.pdf) · [Preview](figures/exp_cooling_sensitivity_ae.png) · [Redraw Environment](../thermal_tools/README.md) · [Shared Solver](../thermal_tools/simulation/README.md)
 
-每种 Tile、模型、论文批标签与布局有自己的基准对流热阻 `R0`（1R 全芯片峰温约 120 °C），与 Fig.15(b) 一致。改变散热档位时功耗时序与其他封装参数保持不变，在新热阻下重新求稳态初温。120 °C 只用于标定 1R，较弱散热档可以超过 120 °C。每个子图使用独立的对数纵轴。
+## Overview
 
-- 正文画七档：0.25R、0.5R、0.75R、1R、1.25R、1.5R、2R。
-- [points.json](reference/points.json) 还记录 0.125R、4R、8R，共 32 个工况 × 10 档；三档扩展数据不画进正式图。
-- 对 8 个工况取等权平均：2R 相对 0.25R，MZM 峰峰值增量为同构 **+0.2678 K**、Hetero 2×2 **+0.3018 K**。这是端点变化量，不是绝对波动。
-- [independent_axes.csv](reference/independent_axes.csv) 记录正式图的纵轴范围与刻度；`batch` 为与 Fig.15 一致的相对时序 ID。
+Each `(Tile, Model, Batch, Layout)` operating point uses its own baseline convective thermal resistance `R0` (calibrated so `1R` achieves ~120 °C peak die temperature, matching Fig. 15(b)). When scaling convective resistance across cooling levels, power traces and all other package parameters remain fixed while the steady-state initial temperature is recomputed at the new resistance. Peak die temperatures at weaker cooling levels (`> 1R`) are allowed to exceed 120 °C. Each subplot uses an independent logarithmic y-axis.
 
-从仓库根目录运行 `python fig16_experiment/scripts/redraw.py` 可复绘。构建[共享求解环境](../thermal_tools/simulation/README.md)后，脚本默认读取仓库随附的网格输入和时序。逐工况复算示例：
+- **Plotted cooling levels (7)**: `0.25R`, `0.5R`, `0.75R`, `1R`, `1.25R`, `1.5R`, `2R`.
+- **Extended archived levels (3)**: `0.125R`, `4R`, `8R` are also stored in [`reference/points.json`](reference/points.json) (32 operating points × 10 levels = 320 points total) but excluded from the paper figure.
+- **Equal-weighted mean endpoint increase (`2R` vs. `0.25R` across 8 operating points)**:
+  - Homogeneous (`hom`): **+0.2678 K**
+  - Hetero `2×2`: **+0.3018 K**
+- [`reference/independent_axes.csv`](reference/independent_axes.csv): Y-axis limits and tick marks per subplot (`batch` uses the same relative timing-trace IDs `256` / `512` as Fig. 15).
+
+## Redraw & Replay
+
+From the **repository root**:
 
 ```bash
-python fig16_experiment/scripts/simulate.py --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
+# Redraw from archived reference data (no HotSpot/oneMKL required)
+python3 fig16_experiment/scripts/redraw.py
+
+# Replay a single operating point using the shared HotSpot + PARDISO solver
+python3 fig16_experiment/scripts/simulate.py --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
 ```
 
-`--factor` 支持十档，`--batch` 使用论文标签 16 或 128。脚本将复算峰温、MZM 波动和存档结果对照，不重新搜索基准热阻。
+`--factor` accepts any of the 10 archived resistance multipliers (`0.125` through `8`), and `--batch` accepts paper labels `16` or `128`. The script recomputes peak temperature and MZM fluctuation at the archived resistance and verifies them against `reference/points.json`.

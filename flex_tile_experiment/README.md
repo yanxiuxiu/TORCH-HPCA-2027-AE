@@ -1,35 +1,38 @@
-# Flexible Tile 算力与功耗对比仿真器
+# Flexible Tile Power Breakdown & Energy Efficiency Simulator
 
-在这个目录使用 Python 3.10 或更新版本，运行下面两条命令。脚本会读取 `config.json`，重新生成整张工作表和功耗分解图；运行时不需要原工作簿或 Excel。
+This directory reproduces the optical power breakdown and normalized energy efficiency comparison between **TORCH Tile** and **Chips Array** across 8 matrix-multiplication workloads, together with an NVIDIA H100 power baseline.
 
-```bash
-python -m pip install -r requirements.txt
-python simulate.py
-```
+## Running & Verifying
 
-- `results/flexible_tile.xlsx`：单工作表，保留原表 A1:Q25 的结构、8 组矩阵尺寸、16 列平台对比及 H100 功耗对照。所有单元格都是静态值，不内嵌图表或图片。
-- `results/power_breakdown.pdf`：矢量图，对应参考图中的四种光学功耗堆叠柱和归一化能效折线。
-- `simulate.py` 计算并导出工作表；`plot_power_breakdown.py` 负责绘图。两者使用同一组仿真结果。
-
-修改参数后直接重跑。要保留默认结果，可以另指定参数文件和输出目录：
+With Python 3.10+:
 
 ```bash
-python simulate.py --config my_config.json --out-dir results-variant
+cd flex_tile_experiment
+python3 -m pip install -r requirements.txt
+python3 simulate.py --verify
 ```
 
-## 参考输出
+Outputs are written to `results/` (without overwriting `reference/`):
+- `results/flexible_tile.xlsx`: Values-only workbook (`A1:Q25`, no formulas or embedded charts) covering 8 matrix shapes (16 architecture columns) and H100 INT8/FP8 baselines.
+- `results/power_breakdown.pdf`: Vector figure showing the 4-component optical power breakdown (DAC, ADC, MZM, PD&TIA) and normalized energy efficiency curve.
+- `--verify` compares all 207 non-empty cells (162 numeric values) against `reference/flexible_tile.xlsx` within `rtol=1e-9, atol=1e-12`.
 
-默认配置的[纯值 Excel](reference/flexible_tile.xlsx)和[矢量 PDF](reference/power_breakdown.pdf)已随实验提供。重跑会把新结果写到 `results/`，不会覆盖这两份参考文件。
+To run with custom parameters while keeping default outputs intact:
 
-## 模型口径
+```bash
+python3 simulate.py --config my_config.json --out-dir results-variant
+```
 
-例如，对于 `[128,1024,512]`，原表把 TORCH Tile 的 DAC 和 MZM 功耗乘以 `(128+512)/(2×128)=2.5`；ADC 和 PD&TIA 按面积比例乘以 `128×512/128²=4`。Chips Array 的四项都按面积乘以 4。四项相加分别为 **576.2048 W** 和 **851.1488 W**。
+## Reference Outputs
 
-- 单芯片光学功耗由器件数量乘以单器件功耗得到，对应原工作簿 `架构breakdown` 的 O13、O14、O7、O8。单器件功耗在配置中用 mW，结果用 W。
-- `full` 组原本直接引用首组的满规模功耗，`partial` 组按 M、N 缩放。配置显式保留这两种模式；K 保留为工作负载维度，原功耗公式没有使用它。
-- 封装 GEMM 功耗是四项光学功耗之和，再加上每芯片的 SRAM 与其他功耗（O18、O19 合计）乘以芯片数量。图中仅画四项光学功耗，不含封装附加项。
-- 能效是前 7 组中最大的光学功耗，除以当前列的光学功耗（原表 `MAX(B22:O22)`）；第 8 组也使用该基准。Performance 保持原表的常数 1。
-- 配置中的芯片尺寸同时用于上游器件计数和本页功耗缩放。H100 数量是独立参数，默认 16；不会随 Tile 的芯片数量改变。
-- 工作表第 13 行的组名由第 10–12 行的尺寸生成，因此补齐了原 F13 的右括号，并将 P13 的 N 从 4096 更正为 2048；数值未改。PDF 用芯片尺寸归一化标注矩阵形状，默认单位为 ×128。
+Pre-generated reference files for the default `config.json` are included in [`reference/flexible_tile.xlsx`](reference/flexible_tile.xlsx) and [`reference/power_breakdown.pdf`](reference/power_breakdown.pdf).
 
-默认配置逐格对照了原表：207 个非空单元格中包含 162 个数值，均与原表一致，其中 119 个在原表中由公式生成。另将 DAC 单器件功耗提高 25%，核对了两种平台的光学功耗、封装功耗和能效图同步更新。
+## Analytical Power Model
+
+- **Per-chip optical power** is computed from device counts multiplied by per-device power (configured in mW, reported in W) for DAC, ADC, MZM, and PD&TIA.
+- **Scaling modes**:
+  - `full`: Uses full tile/array scale (`linear = tile_size / chip_size`, `area = linear^2` for TORCH Tile; `chip_count` across all 4 components for Chips Array).
+  - `partial`: Scales by workload dimensions $M$ and $N$: TORCH Tile scales DAC and MZM linearly by $(M + N)/(2 \cdot \text{chip\_size})$ and ADC and PD&TIA by area $(M \cdot N)/\text{chip\_size}^2$; Chips Array scales all 4 components by area $(M \cdot N)/\text{chip\_size}^2$. For example, for `[128, 1024, 512]` with `chip_size = 128`, linear scale is `2.5` and area scale is `4`, yielding **576.2048 W** (TORCH Tile) vs. **851.1488 W** (Chips Array).
+- **Package GEMM power** adds per-chip non-optical overhead (SRAM + NoC/UCIe/Vector power) multiplied by `chip_count` to total optical power. The breakdown plot shows the 4 optical components only.
+- **Normalized energy efficiency** is defined as the maximum optical power across the first 7 workloads (14 columns) divided by the column's optical power; the 8th workload uses the same normalization reference.
+- **H100 baseline** uses an independent `h100_count` parameter (default `16`) and per-GPU INT8/FP8 power in `config.json`.

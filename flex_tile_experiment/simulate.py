@@ -1,4 +1,4 @@
-"""按架构 breakdown 工作簿计算并导出 flexible tile 对比。"""
+"""Compute and export the Flexible Tile vs. Chips Array power breakdown and efficiency."""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +14,7 @@ import xlsxwriter
 from plot_power_breakdown import write_pdf
 
 ROOT = Path(__file__).resolve().parent
-SHEET = "flexible tile的算力和功耗对比"
+SHEET = "flexible_tile_power_breakdown"
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class Result:
     optical_w: float
     package_w: float
     efficiency: float
-    performance: int = 1  # 原表第 20 行为字面常数，不做吞吐或时延估计。
+    performance: int = 1  # Normalized performance baseline constant (1.0).
 
 
 def load_config(path: Path) -> dict:
@@ -53,7 +53,7 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
     wavelengths, adc_reduction = cfg["wavelengths"], cfg["adc_reduction"]
     workloads = [Workload(**w) for w in cfg["workloads"]]
     if len(workloads) != 8:
-        raise ValueError("原工作表有 8 组对比；请在配置中保留 8 组 workload。")
+        raise ValueError("Expected 8 workloads in config.json.")
     for label, x in {
         "tile_size": tile, "chip_size": chip, "chip_count": count,
         "wavelengths": wavelengths, "adc_reduction": adc_reduction,
@@ -61,12 +61,12 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
         "h100_count": cfg["h100_count"],
     }.items():
         if type(x) is not int or x <= 0:
-            raise ValueError(f"{label} 必须是正整数。")
+            raise ValueError(f"{label} must be a positive integer.")
     for w in workloads:
         if w.mode not in ("full", "partial") or any(type(x) is not int or x <= 0 for x in w.shape):
-            raise ValueError(f"无效 workload：{w}（尺寸须为正整数，mode 为 full 或 partial）。")
+            raise ValueError(f"Invalid workload {w}: dimensions must be positive integers and mode must be 'full' or 'partial'.")
 
-    # 架构breakdown!D9/D10/D12/D14 × 各自 C 列功耗；配置以 mW/器件给出。
+    # Per-chip optical device counts multiplied by per-device power (mW -> W).
     mzm_count = 2 * chip * wavelengths
     component_count = (2 * chip + mzm_count, chip**2 * wavelengths / adc_reduction,
                        mzm_count, 2 * chip**2)
@@ -74,7 +74,7 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
     chip_w = tuple(n * (per_device[key] * 0.001) for key, n in zip(
         ("dac", "adc", "mzm", "pd_tia"), component_count
     ))
-    # 架构breakdown!O18（SRAM）+ O19（Other）。
+    # Per-chip non-optical overhead: SRAM + NoC/UCIe/Vector power.
     sram = cfg["sram"]
     sram_w = sum(entry["count"] * entry["power_w"] for entry in sram)
     other = cfg["reference_other"]
@@ -85,7 +85,7 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
         entry["count"] for entry in sram
     )
 
-    # full 组沿用首组满规模功耗；partial 组按原表 M、N 分线性及面积比例缩放。
+    # Full-scale workloads use the full tile/array; partial workloads scale by M and N.
     runs = []
     for w in workloads:
         if w.mode == "full":
@@ -102,10 +102,10 @@ def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
             component_w = tuple(p * s for p, s in zip(chip_w, scale))
             total = sum(component_w)
             if not math.isfinite(total) or total <= 0:
-                raise ValueError(f"{w.label} {architecture} 的总光学功耗须是有限正数。")
+                raise ValueError(f"{w.label} {architecture}: total optical power must be finite and positive.")
             runs.append((w, architecture, component_w, total))
 
-    # $B$22:$O$22 覆盖前 7 组，共 14 列；第 8 组不参与归一化基准。
+    # Normalize efficiency against the maximum optical power across the first 7 workloads (14 columns).
     reference = max(run[3] for run in runs[:14])
     return chip_w, chip_overhead_w, [
         Result(w, architecture, components, total, total + chip_overhead_w * count,
@@ -137,7 +137,7 @@ def _set_iteration(path: Path) -> None:
 
 def write_xlsx(path: Path, cfg: dict, chip_w: tuple[float, ...], chip_overhead_w: float,
                results: list[Result]) -> None:
-    """按原坐标输出 A1:Q25；所有单元格都是值。"""
+    """Write values-only A1:Q25 workbook matching the paper breakdown layout."""
     with xlsxwriter.Workbook(path, {"strings_to_formulas": False}) as workbook:
         workbook.set_calc_mode("auto_except_tables")
         sheet = workbook.add_worksheet(SHEET)
@@ -185,17 +185,70 @@ def write_xlsx(path: Path, cfg: dict, chip_w: tuple[float, ...], chip_overhead_w
     _set_iteration(path)
 
 
+def _read_xlsx_cells(path: Path) -> dict[str, str | float]:
+    ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with ZipFile(path) as zf:
+        strings: list[str] = []
+        if "xl/sharedStrings.xml" in zf.namelist():
+            sst = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+            for si in sst.findall("s:si", ns):
+                strings.append("".join(t.text or "" for t in si.findall(".//s:t", ns)))
+        sheet = ET.fromstring(zf.read("xl/worksheets/sheet1.xml"))
+        cells: dict[str, str | float] = {}
+        for cell in sheet.findall(".//s:sheetData/s:row/s:c", ns):
+            ref = cell.attrib["r"]
+            val_el = cell.find("s:v", ns)
+            if val_el is None or val_el.text is None:
+                continue
+            ctype = cell.attrib.get("t")
+            if ctype == "s":
+                cells[ref] = strings[int(val_el.text)]
+            elif ctype in ("str", "inlineStr"):
+                cells[ref] = val_el.text
+            else:
+                cells[ref] = float(val_el.text)
+    return cells
+
+
+def verify_against_reference(actual: Path, reference: Path) -> tuple[int, int]:
+    """Compare every non-empty cell of the generated workbook against the archived reference."""
+    act = _read_xlsx_cells(actual)
+    ref = _read_xlsx_cells(reference)
+    if set(act) != set(ref):
+        missing = sorted(set(ref) - set(act))
+        extra = sorted(set(act) - set(ref))
+        raise ValueError(f"Cell coordinates differ (missing={missing}, extra={extra})")
+    numeric_count = 0
+    for coord in sorted(ref):
+        a, r = act[coord], ref[coord]
+        if isinstance(r, float) and isinstance(a, float):
+            numeric_count += 1
+            if not math.isclose(a, r, rel_tol=1e-9, abs_tol=1e-12):
+                raise ValueError(f"Cell {coord}: got {a}, expected {r}")
+        elif a != r:
+            raise ValueError(f"Cell {coord}: got {a!r}, expected {r!r}")
+    return len(ref), numeric_count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "config.json")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "results")
+    parser.add_argument("--verify", action="store_true",
+                        help="Compare generated workbook cell-by-cell against reference/flexible_tile.xlsx")
+    parser.add_argument("--reference", type=Path, default=ROOT / "reference/flexible_tile.xlsx",
+                        help="Reference XLSX path used with --verify")
     args = parser.parse_args()
     cfg = load_config(args.config)
     chip_w, chip_overhead_w, results = simulate(cfg)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    write_xlsx(args.out_dir / "flexible_tile.xlsx", cfg, chip_w, chip_overhead_w, results)
+    xlsx_path = args.out_dir / "flexible_tile.xlsx"
+    write_xlsx(xlsx_path, cfg, chip_w, chip_overhead_w, results)
     write_pdf(args.out_dir / "power_breakdown.pdf", results, cfg["chip_size"])
-    print(f"{len(results)//2} 组 workload -> {args.out_dir.resolve()}")
+    print(f"Generated {len(results)//2} workloads -> {args.out_dir.resolve()}")
+    if args.verify:
+        total_cells, numeric_cells = verify_against_reference(xlsx_path, args.reference)
+        print(f"Verified {total_cells} cells ({numeric_cells} numeric) against {args.reference}")
 
 
 if __name__ == "__main__":

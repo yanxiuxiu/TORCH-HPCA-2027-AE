@@ -1,15 +1,30 @@
-# Fig.17 — 逐算子功耗与 MZM 温度轨迹
+# Fig. 17 — Per-Operator Power & MZM Temperature Trace
 
-[论文 PDF](figures/exp_powertrace_ae.pdf) · [预览](figures/exp_powertrace_ae.png) · [复绘环境](../thermal_tools/README.md)
+[Paper PDF](figures/exp_powertrace_ae.pdf) · [Preview](figures/exp_powertrace_ae.png) · [Redraw Environment](../thermal_tools/README.md) · [Shared Solver](../thermal_tools/simulation/README.md)
 
-- (a)(b) 使用[完整逐算子功耗轨迹](reference/operator_power_v2.csv)的 111 个时段。模拟层按段时长加权，图中仅绘为 **187.816830386 W/chip** 的水平线；这条显示均值的线没有替换仿真输入。
-- (c) 使用[固定输入复算的完整温度轨迹](reference/mzm_temperature.csv)，包含第 7–10 层同一 MZM 探针的 **13,708** 个样本，未平移、未缩放。峰峰值 **0.868790470 K**，校准中点 **349.071113563 K**；纵轴刻度显示 349.1 K。最终版没有面板 (d)。参见[关键数值](reference/metrics.json)。
+## Overview
 
-正式 PDF 可直接引用；从仓库根目录运行 `python fig17_experiment/scripts/redraw.py` 可用随附轨迹复绘。重新求解 (c) 使用 [HotSpot 源码和许可](solver/)、[最终配置](simulation/)和[固定求解输入](simulation/inputs/)，不使用 (a)(b) 绘图 CSV：
+- **(a)–(b) Per-operator power trace**: Plotted from [`reference/operator_power_v2.csv`](reference/operator_power_v2.csv) (111 operator intervals). The analog layer is displayed as a horizontal duration-weighted average line at **187.816830386 W/chip** (visual summary only; simulation inputs are unmodified).
+- **(c) MZM temperature trace**: Plotted from [`reference/mzm_temperature.csv`](reference/mzm_temperature.csv) without shift or scaling, containing **13,708** samples from layers 7–10 at the same MZM probe:
+  - Peak-to-peak span: **0.868790470 K**
+  - Calibrated midpoint: **349.071113563 K** (labeled `349.1 K` on the y-axis)
+  - Summary metrics are archived in [`reference/metrics.json`](reference/metrics.json).
+
+## Redraw & Replay
+
+From the **repository root**:
 
 ```bash
-make -C fig17_experiment/solver -j4 SUPERLU=1 hotspot
-python fig17_experiment/scripts/simulate.py
+# Redraw from archived reference traces (no HotSpot required)
+python3 fig17_experiment/scripts/redraw.py
+
+# Build the shared HotSpot solver and replay Fig. 17(c) from fixed inputs
+make -C thermal_tools/simulation/solver -j4 SUPERLU=1 hotspot
+python3 fig17_experiment/scripts/simulate.py
 ```
 
-固定输入包含 `wafer_stack.lcf` 及其 `.flp`、`initial_mean.ptrace`、`spatial_basis.ptrace`、`workload.ptrace.gz`。需要 GCC、Make、SuperLU 与 BLAS 开发库，以及 Python 和 NumPy。Ubuntu 对应 `build-essential libsuperlu-dev libblas-dev`。SuperLU 若不在默认系统路径，参照[自定义库路径示例](../thermal_tools/simulation/README.md)。求解器使用 32×32 网格和归档的初始平均功耗、空间功率基与十层固定时序，散热器厚 0.70 mm、扩散板厚 0.50 mm，对流热阻 0.0005737 K/W。输出在 `outputs/simulation/`，并逐样本比较归档温度。
+`simulate.py` uses the shared HotSpot binary (`thermal_tools/simulation/solver/hotspot`), the archived configuration in [`simulation/`](simulation/), and fixed inputs in [`simulation/inputs/`](simulation/inputs/) (`wafer_stack.lcf`, `.flp` floorplans, `initial_mean.ptrace`, `spatial_basis.ptrace`, `workload.ptrace.gz`).
+
+- **Solver parameters**: 32×32 thermal grid, 0.70 mm heatsink, 0.50 mm spreader, convective resistance `0.0005737 K/W`.
+- **Dependencies**: GCC, Make, SuperLU, BLAS (`build-essential libsuperlu-dev libblas-dev` on Ubuntu/Debian), Python 3.10+, and NumPy (oneMKL is **not** required for Fig. 17).
+- **Output & verification**: Writes `outputs/simulation/mzm_temperature.csv` and verifies every sample against `reference/mzm_temperature.csv` (`atol=2e-5 K`).
