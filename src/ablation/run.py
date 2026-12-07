@@ -30,7 +30,10 @@ FRAME_LINEWIDTH = 1.8
 def select_font(preferred, font_dir=None):
     if font_dir:
         for path in sorted(Path(font_dir).glob("*.[ot]tf")):
-            font_manager.fontManager.addfont(str(path))
+            try:
+                font_manager.fontManager.addfont(str(path))
+            except Exception:
+                pass
     available = {entry.name for entry in font_manager.fontManager.ttflist}
     return next((name for name in preferred if name in available), "DejaVu Sans")
 
