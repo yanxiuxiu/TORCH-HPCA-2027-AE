@@ -1,0 +1,36 @@
+workload:
+  model: OPT175B
+  baseline_model: GPT3_175B
+  torch_model: GPT175B
+  dataset: Code
+  baseline_dataset: code
+  batch: 16
+  thermal_batch_id: 256
+  thermal_tile: 512
+  thermal_panel: b
+  baseline_system: dgx_b200_4tb
+  naive_trace: data/inputs/prefill/opt175b_naive_trace.json.gz
+  naive_case: "GPT-3 175B (QKV-QK 1/8 overlap) naive:Code:m1"
+
+energy_efficiency:
+  dgx_b200_tops: 36000.0
+  dgx_b200_power_w: 14300.0
+  torch_chip_pe_tops_per_w: 9.86
+  torch_tile_pe_tops_per_w: 13.8
+
+plot:
+  preferred_fonts:
+    - Calibri
+    - Carlito
+    - Liberation Sans
+    - DejaVu Sans
+  preview_dpi: 200
+  gain_decimals: 1
+  value_decimals:
+    performance: 2
+    energy_efficiency: 1
+    thermal_fluctuations: 2
+
+verification:
+  absolute_tolerance: 1.0e-6
+  relative_tolerance: 1.0e-6

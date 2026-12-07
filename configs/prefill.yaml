@@ -823,33 +823,6 @@ torch:
 workloads:
   Code: 2048
   Conversation: 1155
-ablation:
-  rows:
-  - method: DGX B200 4 TB/s
-    performance: 1.0
-    energy_efficiency: 1.0
-    thermal_fluctuations: null
-  - method: Naïve TORCH
-    performance: 1.82
-    energy_efficiency: 3.9
-    thermal_fluctuations: 1.0
-  - method: + FOCA
-    performance: 2.4
-    energy_efficiency: 5.5
-    thermal_fluctuations: 1.0
-  - method: + THCA
-    performance: 2.4
-    energy_efficiency: 5.5
-    thermal_fluctuations: 0.08
-  - method: + DOCE
-    performance: 2.59
-    energy_efficiency: 5.5
-    thermal_fluctuations: 0.08
-  gain_decimals: 1
-  value_decimals:
-    performance: 2
-    energy_efficiency: 1
-    thermal_fluctuations: 2
 execution:
   batch: 16
   dataset: Code

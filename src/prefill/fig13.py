@@ -384,7 +384,7 @@ def build(ae_csv, inputs, reference):
                 if (int(r["batch"]), r["dataset"]) == (setup["batch"], setup["dataset"])]
     data = dict(batch_size=setup["batch"], dataset=setup["dataset"],
                 prompt_length=setup["sequence_length"], units="ms", panels=[],
-                previous_torch=[], reductions=[], ablation=ablation_metrics(),
+                previous_torch=[], reductions=[],
                 naive_provenance="Original paper-matched Naive traces; the new prefill model supplies TORCH only.")
     for panel_row, model in enumerate(setup["models"]):
         [row] = [r for r in rows if r["model"] == model["id"]]
@@ -454,10 +454,6 @@ def render(data, out, font_dir=None):
         "xtick.color": "#202A35", "ytick.color": "#202A35",
         "pdf.fonttype": 42, "ps.fonttype": 42, "hatch.linewidth": 0.65,
     })
-    fig = plt.figure(figsize=FIGURE_SIZE)
-    plot_ablation(fig, data["ablation"])
-    save(fig,out,"ablation_opt175b_ae")
-
     exec_width, exec_height = 21.0, 12.57
     fig = plt.figure(figsize=(exec_width, exec_height))
     axes = {}

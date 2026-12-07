@@ -11,3 +11,4 @@ PYTHON="${PYTHON}" bash scripts/run_prefill.sh
 "${PYTHON}" src/thermal/plot_fig15_fig16.py 15
 "${PYTHON}" src/thermal/plot_fig15_fig16.py 16
 "${PYTHON}" src/thermal/verify.py
+PYTHON="${PYTHON}" bash scripts/run_ablation.sh

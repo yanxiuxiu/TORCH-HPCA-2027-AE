@@ -1,7 +1,7 @@
 PYTHON ?= python3
 JOBS ?= 4
 
-.PHONY: help quick redraw noise flex-tile prefill prefill-full communication communication-full memory memory-full table3-deps thermal-redraw thermal-verify solver thermal-sample clean
+.PHONY: help quick redraw noise flex-tile prefill prefill-full communication communication-full memory memory-full table3-deps thermal-redraw thermal-verify solver thermal-sample ablation clean
 
 help:
 	@echo "TORCH HPCA 2027 Artifact Evaluation targets:"
@@ -16,6 +16,7 @@ help:
 	@echo "  make memory-full        - Run Table III full Ramulator + ns-3 HBM validation (uses outputs/deps/ by default)"
 	@echo "  make solver             - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
 	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (sample Fig.15/16 cases)"
+	@echo "  make ablation           - Run scripts/run_ablation.sh (derive Fig.14 ablation from upstream outputs)"
 	@echo "  make clean              - Clean solver build artifacts and outputs/"
 
 quick:
@@ -63,6 +64,9 @@ solver:
 
 thermal-sample:
 	PYTHON=$(PYTHON) JOBS=$(JOBS) bash scripts/run_thermal_sample.sh
+
+ablation:
+	PYTHON=$(PYTHON) bash scripts/run_ablation.sh
 
 clean:
 	$(MAKE) -C third_party/hotspot clean

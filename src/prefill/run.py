@@ -165,12 +165,11 @@ def reproduce(out, full, font_dir):
     (out / "figure12_summary.json").write_text(json.dumps(summary, indent=2)+"\n", encoding="utf-8")
 
     data = fig13.build(torch_path, INPUT, REF)
-    matches(data["ablation"]["rows"], read_csv(REF / "ablation_expected.csv"), ("method",))
     comparison = out / "execution_time_before_after.csv"
     fig13.write_comparison(data, comparison)
     matches(read_csv(comparison), read_csv(REF / "execution_time_expected.csv"), ("model", "metric", "category"))
     fig13.render(data, out, font_dir)
-    print(f"Reproduced and verified Fig.12, OPT-175B ablation, and the OPT-175B / DeepSeek execution-time figure in {out.relative_to(ROOT)}.", flush=True)
+    print(f"Reproduced and verified Fig.13 overall performance and Fig.15 execution-time figure in {out.relative_to(ROOT)}.", flush=True)
 
 
 def main():
