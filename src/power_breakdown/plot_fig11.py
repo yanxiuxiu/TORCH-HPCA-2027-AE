@@ -35,24 +35,32 @@ COLORS = {
 def calibri_fonts():
     override = os.environ.get("FIG11_FONT_DIR")
     windows = os.environ.get("WINDIR")
-    dirs = []
+    calibri_dirs = []
     if override:
-        dirs.append(Path(override))
+        calibri_dirs.append(Path(override))
     if windows:
-        dirs.append(Path(windows) / "Fonts")
-    for directory in dirs:
+        calibri_dirs.append(Path(windows) / "Fonts")
+    for directory in calibri_dirs:
         regular = directory / "calibri.ttf"
         bold = directory / "calibrib.ttf"
         if regular.is_file() and bold.is_file():
             return regular, bold
-    import matplotlib
-    mpl_fonts = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
-    for reg_name, bold_name in (("DejaVuSans.ttf", "DejaVuSans-Bold.ttf"),):
-        regular = mpl_fonts / reg_name
-        bold = mpl_fonts / bold_name
+    carlito_dirs = [
+        Path("/usr/share/fonts/truetype/crosextra"),
+        Path("/usr/local/share/fonts"),
+    ]
+    for directory in carlito_dirs:
+        regular = directory / "Carlito-Regular.ttf"
+        bold = directory / "Carlito-Bold.ttf"
         if regular.is_file() and bold.is_file():
             return regular, bold
-    raise FileNotFoundError("Set FIG11_FONT_DIR to a directory containing calibri.ttf and calibrib.ttf, or pass --table-only.")
+    import matplotlib
+    mpl_fonts = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
+    regular = mpl_fonts / "DejaVuSans.ttf"
+    bold = mpl_fonts / "DejaVuSans-Bold.ttf"
+    if regular.is_file() and bold.is_file():
+        return regular, bold
+    raise FileNotFoundError("Install fonts-crosextra-carlito or set FIG11_FONT_DIR to a directory containing calibri.ttf and calibrib.ttf.")
 
 
 def point(cx, cy, radius, angle):

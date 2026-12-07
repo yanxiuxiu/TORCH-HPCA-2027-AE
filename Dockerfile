@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libsuperlu-dev \
     libblas-dev \
     ghostscript \
+    fonts-crosextra-carlito \
     python3 \
     python3-dev \
     python3-pip \

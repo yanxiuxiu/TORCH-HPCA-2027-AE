@@ -27,7 +27,7 @@ docker run --rm torch-hpca27-ae bash scripts/run_thermal_sample.sh
 
 ### Native Linux / WSL
 
-**1. Kick-the-Tires & lightweight verification** — requires Python 3.10+ and Ghostscript (`apt-get install ghostscript`):
+**1. Kick-the-Tires & lightweight verification** — requires Python 3.10+, Ghostscript, and Carlito (metric-compatible Calibri font): `apt-get install ghostscript fonts-crosextra-carlito`:
 
 ```bash
 python3 -m venv .venv
