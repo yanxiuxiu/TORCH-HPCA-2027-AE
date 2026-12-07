@@ -35,13 +35,24 @@ COLORS = {
 def calibri_fonts():
     override = os.environ.get("FIG11_FONT_DIR")
     windows = os.environ.get("WINDIR")
-    dirs = [Path(override)] if override else [Path(windows) / "Fonts"] if windows else []
+    dirs = []
+    if override:
+        dirs.append(Path(override))
+    if windows:
+        dirs.append(Path(windows) / "Fonts")
     for directory in dirs:
         regular = directory / "calibri.ttf"
         bold = directory / "calibrib.ttf"
         if regular.is_file() and bold.is_file():
             return regular, bold
-    raise FileNotFoundError("For the exact paper figure, set FIG11_FONT_DIR to the directory containing calibri.ttf and calibrib.ttf, or select --table-only.")
+    import matplotlib
+    mpl_fonts = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
+    for reg_name, bold_name in (("DejaVuSans.ttf", "DejaVuSans-Bold.ttf"),):
+        regular = mpl_fonts / reg_name
+        bold = mpl_fonts / bold_name
+        if regular.is_file() and bold.is_file():
+            return regular, bold
+    raise FileNotFoundError("Set FIG11_FONT_DIR to a directory containing calibri.ttf and calibrib.ttf, or pass --table-only.")
 
 
 def point(cx, cy, radius, angle):

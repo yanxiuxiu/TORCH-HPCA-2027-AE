@@ -1,12 +1,13 @@
 PYTHON ?= python3
 JOBS ?= 4
 
-.PHONY: help quick redraw noise flex-tile prefill prefill-full communication communication-full memory memory-full table3-deps thermal-redraw thermal-verify solver thermal-sample ablation clean
+.PHONY: help quick redraw noise flex-tile power-breakdown prefill prefill-full communication communication-full memory memory-full table3-deps thermal-redraw thermal-verify solver thermal-sample ablation clean
 
 help:
 	@echo "TORCH HPCA 2027 Artifact Evaluation targets:"
-	@echo "  make quick              - Run scripts/run_quick.sh (noise + flex-tile + prefill --full + memory + thermal redraw + verify)"
+	@echo "  make quick              - Run scripts/run_quick.sh (all lightweight experiments + verification)"
 	@echo "  make redraw             - Run scripts/redraw_all.sh (redraw all figures from data/reference/)"
+	@echo "  make power-breakdown    - Run scripts/run_power_breakdown.sh (Table IV + Fig.12 power breakdown)"
 	@echo "  make prefill            - Run scripts/run_prefill.sh (fast redraw & verify)"
 	@echo "  make prefill-full       - Run scripts/run_prefill.sh --full (recompute 60 baseline + 12 TORCH cases)"
 	@echo "  make table3-deps        - Fetch and build ns-3.47 core + Ramulator 2.1.0 into outputs/deps/"
@@ -30,6 +31,9 @@ noise:
 
 flex-tile:
 	$(PYTHON) src/flex_tile/simulate.py --verify
+
+power-breakdown:
+	PYTHON=$(PYTHON) bash scripts/run_power_breakdown.sh
 
 prefill:
 	PYTHON=$(PYTHON) bash scripts/run_prefill.sh

@@ -7,6 +7,7 @@ PYTHON="${PYTHON:-python3}"
 cd "${ROOT_DIR}"
 "${PYTHON}" src/noise/reproduce.py
 "${PYTHON}" src/flex_tile/simulate.py --verify
+PYTHON="${PYTHON}" bash scripts/run_power_breakdown.sh
 PYTHON="${PYTHON}" bash scripts/run_prefill.sh --full
 PYTHON="${PYTHON}" bash scripts/run_memory.sh
 "${PYTHON}" src/thermal/plot_fig15_fig16.py 15
