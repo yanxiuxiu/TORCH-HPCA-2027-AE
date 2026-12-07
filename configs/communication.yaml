@@ -1,0 +1,31 @@
+ns3_version: "3.47"
+hardware:
+  chips: [4, 4]
+  cores_per_chip: [4, 4]
+  link_bytes_per_second_per_direction: 500000000000
+  fixed_hop_fs: 20000000
+  sram_shared_bytes_per_second: 10000000000000
+  sram_capacity_bytes_per_core: 10000000
+  packet_bytes: 1024
+  buffer_bytes_per_core: 65536
+  output_queue_limit_packets: 64
+representative_bytes_per_core: [500000, 1000000, 2000000]
+tasks:
+  TE:
+    name: inter-chip Transfer
+    mapping: global_first_row
+    paths: [[4, 3, 2, 1, 0], [5, 4, 3, 2, 1], [6, 5, 4, 3, 2], [7, 6, 5, 4, 3]]
+    preloaded_cores: [0, 1, 2, 3, 4, 5, 6, 7]
+    sweep: {first_bytes: 40000, step_bytes: 40000, points: 100}
+  GA:
+    name: intra-chip Gather
+    mapping: local_chip0
+    paths: [[0, 1, 5], [1, 5], [2, 1, 5], [3, 2, 1, 5]]
+    preloaded_cores: [0, 1, 2, 3]
+    sweep: {first_bytes: 20000, step_bytes: 20000, points: 100}
+  RA:
+    name: intra-chip RippleFlow
+    mapping: local_chip0
+    paths: [[1, 5], [4, 5], [6, 5], [3, 7], [5, 6], [7, 6]]
+    preloaded_cores: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    sweep: {first_bytes: 20000, step_bytes: 20000, points: 100}
