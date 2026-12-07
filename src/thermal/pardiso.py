@@ -6,7 +6,15 @@ import numpy as np
 from scipy import sparse
 
 def load_mkl():
-    for filename in (os.environ.get('MKL_RT'),str(Path(sys.prefix)/'lib/libmkl_rt.so'),'libmkl_rt.so','libmkl_rt.so.2'):
+    lib_dir = Path(sys.prefix) / 'lib'
+    candidates = [
+        os.environ.get('MKL_RT'),
+        *(str(p) for p in sorted(lib_dir.glob('libmkl_rt.so*'), reverse=True)),
+        'libmkl_rt.so',
+        'libmkl_rt.so.3',
+        'libmkl_rt.so.2',
+    ]
+    for filename in candidates:
         if filename:
             try:
                 return ctypes.CDLL(filename)
