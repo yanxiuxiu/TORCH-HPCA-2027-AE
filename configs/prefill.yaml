@@ -853,9 +853,16 @@ ablation:
 execution:
   batch: 16
   dataset: Code
-  model: GPT175B
   sequence_length: 2048
-  naive_case: GPT-3 175B (QKV-QK 1/8 overlap) naive:Code:m1
+  models:
+  - id: GPT175B
+    naive_case: GPT-3 175B (QKV-QK 1/8 overlap) naive:Code:m1
+    naive_trace: opt175b_naive_trace.json.gz
+    original: execution_time_original.json
+  - id: DS_MHA40
+    naive_case: DeepSeek-V2 236B (MHA-40 QKV-QK 1/8 overlap) naive:Code:m1
+    naive_trace: deepseek_v2_naive_trace.json.gz
+    original: execution_time_deepseek_original.json
 plot:
   preferred_fonts:
   - Calibri

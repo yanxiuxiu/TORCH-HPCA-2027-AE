@@ -1,0 +1,29 @@
+{
+  "row": 1,
+  "column": 1,
+  "mode": "TORCH",
+  "display_model": "DeepSeek-V2 236B",
+  "source_file": "Prefill_QKV_QK_Overlap_B16.json",
+  "source_case": "DeepSeek-V2 236B (MHA-40 QKV-QK 1/8 overlap):Code:m2",
+  "xmax_ms": 40,
+  "tick_step_ms": 5,
+  "resource_service_ms": {
+    "Optical": 16.09483329336138,
+    "Electrical": 6.445596672000001,
+    "Vector": 1.225211782637037,
+    "Mesh-Optical": 8.88864768,
+    "Mesh-Electrical": 3.96361728,
+    "HBM-Weight": 8.85342866910867,
+    "HBM-KV": 1.5363750915750916
+  },
+  "overall_attribution_ms": {
+    "Optical": 16.094833,
+    "Electrical": 3.165315,
+    "Vector": 1.2252120000000004,
+    "Mesh-Optical": 2.5236170000000007,
+    "Mesh-Electrical": 0.0,
+    "HBM-Weight": 2.7411059999999985,
+    "HBM-KV": 0.0
+  },
+  "overall_latency_ms": 25.75008338820987
+}

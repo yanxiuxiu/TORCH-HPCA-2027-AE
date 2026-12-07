@@ -96,7 +96,7 @@ def prepare_exposed(data):
         values["exposed_regions"] = regions
 
     exposed_reductions = []
-    for row in range(1):
+    for row in sorted({p["row"] for p in data["panels"]}):
         naive, torch = [p for p in data["panels"] if p["row"] == row]
         domain = "Mesh-Optical"
 
@@ -228,7 +228,8 @@ def panel(ax, data, letter, reductions, exposed_reductions=None):
     ax.tick_params(axis="y", length=0, labelsize=TEXT_SIZE, pad=9,
                    labelleft=data["column"] == 0)
     ax.tick_params(axis="x", labelsize=TEXT_SIZE, length=3, color="#747D88")
-    ax.set_xlabel("Time (ms)", fontsize=TEXT_SIZE, labelpad=4)
+    if data["row"] == 1:
+        ax.set_xlabel("Time (ms)", fontsize=TEXT_SIZE, labelpad=4)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color("#A5ADB6")
@@ -376,58 +377,64 @@ def plot_ablation(fig, summary):
                 annotation.set_gid(f"incremental-{metric_id}-gain-{index}")
 
 
-def build(ae_csv, naive_trace, previous_path):
+def build(ae_csv, inputs, reference):
     setup = config()["execution"]
     with ae_csv.open(newline="", encoding="utf-8-sig") as source:
-        [row] = [r for r in csv.DictReader(source)
-                 if (int(r["batch"]), r["model"], r["dataset"]) ==
-                    (setup["batch"], setup["model"], setup["dataset"])]
-    assert row["scope"] == "aggregate_operator_template"
-    with gzip.open(naive_trace, "rt", encoding="utf-8") as f:
-        payload = json.load(f)
-    key = setup["naive_case"]
-    case = payload["cases"][key]
-    assert (case["dataset"], case["sequence"], case["method"], case["hbm_aggregate_only"]) == (
-        setup["dataset"], setup["sequence_length"], "m1", False)
-    previous = json.loads(previous_path.read_text(encoding="utf-8"))
-    naive = dict(previous, column=0, mode="Naive", source_file=naive_trace.name, source_case=key,
-                 resource_service_ms={d: case["resource_totals_ms"][d] for d in DOMAINS},
-                 overall_attribution_ms=priority_breakdown(payload, case),
-                 overall_latency_ms=case["latency_ms"])
-    torch = dict(previous, source_file=row["source_file"], source_case=row["source_case"],
-                 resource_service_ms={d: float(row[f"service_{d}_ms"]) for d in DOMAINS},
-                 overall_attribution_ms={d: float(row[f"exposed_{d}_ms"]) for d in DOMAINS},
-                 overall_latency_ms=float(row["latency_ms"]))
-    assert abs(torch["overall_latency_ms"] - float(row["source_latency_ms"])) < 1e-6
-    reductions = []
-    for d in DOMAINS + ["Overall"]:
-        a, b = (p["overall_latency_ms"] if d == "Overall" else p["resource_service_ms"][d]
-                for p in (naive, torch))
-        if a - b > 1e-5:
-            reductions.append(dict(row=0, domain=d, naive_ms=a, torch_ms=b,
-                                   reduction_percent=100*(a-b)/a))
-    data = dict(batch_size=16, dataset="Code", prompt_length=2048, units="ms",
-                panels=[naive, torch], previous_torch=previous, reductions=reductions,
-                ablation=ablation_metrics(),
-                naive_provenance="Paper-matched Naive Code/B16 retained. The new ZIP has TORCH only "
-                                 "for this comparison; baselines/ is exclusively for Fig.12.")
+        rows = [r for r in csv.DictReader(source)
+                if (int(r["batch"]), r["dataset"]) == (setup["batch"], setup["dataset"])]
+    data = dict(batch_size=setup["batch"], dataset=setup["dataset"],
+                prompt_length=setup["sequence_length"], units="ms", panels=[],
+                previous_torch=[], reductions=[], ablation=ablation_metrics(),
+                naive_provenance="Original paper-matched Naive traces; the new prefill model supplies TORCH only.")
+    for panel_row, model in enumerate(setup["models"]):
+        [row] = [r for r in rows if r["model"] == model["id"]]
+        assert row["scope"] == "aggregate_operator_template"
+        input_path = inputs / model["naive_trace"]
+        with gzip.open(input_path, "rt", encoding="utf-8") as source:
+            payload = json.load(source)
+        key = model["naive_case"]
+        case = payload["cases"][key]
+        assert (case["dataset"], case["sequence"], case["method"], case["hbm_aggregate_only"]) == (
+            setup["dataset"], setup["sequence_length"], "m1", False)
+        previous = json.loads((reference / model["original"]).read_text(encoding="utf-8"))
+        assert previous["row"] == panel_row
+        naive = dict(previous, column=0, mode="Naive", source_file=input_path.name, source_case=key,
+                     resource_service_ms={d: case["resource_totals_ms"][d] for d in DOMAINS},
+                     overall_attribution_ms=priority_breakdown(payload, case),
+                     overall_latency_ms=case["latency_ms"])
+        torch = dict(previous, source_file=row["source_file"], source_case=row["source_case"],
+                     resource_service_ms={d: float(row[f"service_{d}_ms"]) for d in DOMAINS},
+                     overall_attribution_ms={d: float(row[f"exposed_{d}_ms"]) for d in DOMAINS},
+                     overall_latency_ms=float(row["latency_ms"]))
+        assert abs(torch["overall_latency_ms"] - float(row["source_latency_ms"])) < 1e-6
+        data["panels"].extend([naive, torch])
+        data["previous_torch"].append(previous)
+        for domain in DOMAINS + ["Overall"]:
+            a, b = (p["overall_latency_ms"] if domain == "Overall" else p["resource_service_ms"][domain]
+                    for p in (naive, torch))
+            if a - b > 1e-5:
+                data["reductions"].append(dict(row=panel_row, domain=domain, naive_ms=a, torch_ms=b,
+                                               reduction_percent=100*(a-b)/a))
     prepare_exposed(data)
     return data
 
 
-def write_comparison(data, destination):
-    naive, torch = data["panels"]
-    old = data["previous_torch"]
-    rows = []
-    for group in ("resource_service_ms", "overall_attribution_ms", "overall_latency_ms"):
-        for d in (DOMAINS if group != "overall_latency_ms" else ["Overall"]):
-            n,a,b = (p[group] if d == "Overall" else p[group][d] for p in (naive,old,torch))
-            rows.append([group, d, n, a, b, b-a, 100*(b-a)/a if a else None])
-    with destination.open("w", newline="", encoding="utf-8-sig") as sink:
-        w = csv.writer(sink)
-        w.writerow(("metric", "category", "naive_ms_unchanged", "old_torch_ms", "ae_torch_ms",
-                    "ae_minus_old_ms", "ae_minus_old_pct"))
-        w.writerows(rows)
+def write_comparison(data,destination):
+    rows=[]
+    for i,old in enumerate(data["previous_torch"]):
+        naive,new=data["panels"][2*i:2*i+2]
+        for group in ("resource_service_ms","overall_attribution_ms","overall_latency_ms"):
+            for d in DOMAINS if group!="overall_latency_ms" else ["Overall"]:
+                n,a,b=(p[group] if d=="Overall" else p[group][d] for p in (naive,old,new))
+                rows.append([old["display_model"],group,d,n,a,b,b-a,
+                             100*(b-a)/a if a else None,100*(1-a/n) if n else None,
+                             100*(1-b/n) if n else None])
+    with destination.open("w",newline="",encoding="utf-8-sig") as f:
+        writer=csv.writer(f)
+        writer.writerow(("model","metric","category","naive_ms_unchanged","old_torch_ms",
+                         "ae_torch_ms","ae_minus_old_ms","ae_minus_old_pct",
+                         "old_reduction_vs_naive_pct","ae_reduction_vs_naive_pct"))
+        writer.writerows(rows)
 
 
 def save(fig, out, filename):
@@ -451,18 +458,23 @@ def render(data, out, font_dir=None):
     plot_ablation(fig, data["ablation"])
     save(fig,out,"ablation_opt175b_ae")
 
-    exec_width, exec_height = 20.7, 7.02
+    exec_width, exec_height = 21.0, 12.57
     fig = plt.figure(figsize=(exec_width, exec_height))
-    for p, left, width, letter in zip(data["panels"], (4.1, 11.25), COLUMN_WIDTHS, "ab"):
+    axes = {}
+    for p, letter in zip(data["panels"], "abcd", strict=True):
+        row,col=p["row"],p["column"]
+        left,width=(4.1,11.55)[col],COLUMN_WIDTHS[col]
+        bottom=(6.40,0.89)[row]
         assert abs(sum(p["overall_attribution_ms"].values()) - p["overall_latency_ms"]) < 2e-6
-        ax = fig.add_axes((left / exec_width, 0.89 / exec_height,
+        ax = fig.add_axes((left / exec_width, bottom / exec_height,
                            width / exec_width, 4.6 / exec_height))
+        axes[row,col]=ax
         panel(ax, p, letter, data["reductions"], data["exposed_reductions"])
     handles = [Patch(facecolor=c, label=l) for c,l in zip(COLORS,LABELS)]
     handles.append(Patch(facecolor="white", edgecolor="#172B42", hatch="///",
                          label="Exposed time", linewidth=0.6))
     legend = fig.legend(handles=[handles[i] for i in (0,4,1,5,2,6,3,7)],
-                        loc="upper center", bbox_to_anchor=(0.5, 6.93 / exec_height),
+                        loc="upper center", bbox_to_anchor=(0.5, 12.48 / exec_height),
                         ncol=4, frameon=True, fancybox=False, framealpha=1.0,
                         edgecolor="black", facecolor="white", borderpad=0.25,
                         borderaxespad=0.15, labelspacing=0.3, fontsize=TEXT_SIZE,
@@ -472,6 +484,15 @@ def render(data, out, font_dir=None):
     renderer = fig.canvas.get_renderer()
     assert legend.get_window_extent(renderer).y0 > max(
         x.get_window_extent(renderer).y1 for ax in fig.axes for x in ax.texts)
+    assert all(axes[0,col].get_tightbbox(renderer).y0 > axes[1,col].get_tightbbox(renderer).y1
+               for col in (0,1))
+    for row in (0,1):
+        def visible_tick_boxes(ax):
+            lo, hi = ax.get_xlim()
+            return [tick.get_window_extent(renderer) for tick in ax.get_xticklabels()
+                    if lo <= tick.get_position()[0] <= hi]
+        left, right = (visible_tick_boxes(axes[row,col]) for col in (0,1))
+        assert min(box.x0 for box in right)-max(box.x1 for box in left) > 10*fig.dpi/72
     save(fig,out,"execution_time_ae")
 
 
