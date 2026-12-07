@@ -1,12 +1,14 @@
 PYTHON ?= python3
 JOBS ?= 4
 
-.PHONY: help quick redraw noise flex-tile thermal-redraw thermal-verify solver thermal-sample clean
+.PHONY: help quick redraw noise flex-tile prefill prefill-full thermal-redraw thermal-verify solver thermal-sample clean
 
 help:
 	@echo "TORCH HPCA 2027 Artifact Evaluation targets:"
-	@echo "  make quick           - Run scripts/run_quick.sh (noise + flex-tile + thermal redraw + verify)"
+	@echo "  make quick           - Run scripts/run_quick.sh (noise + flex-tile + prefill --full + thermal redraw + verify)"
 	@echo "  make redraw          - Run scripts/redraw_all.sh (redraw all figures from data/reference/)"
+	@echo "  make prefill         - Run scripts/run_prefill.sh (fast redraw & verify)"
+	@echo "  make prefill-full    - Run scripts/run_prefill.sh --full (recompute 60 baseline + 12 TORCH cases)"
 	@echo "  make solver          - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
 	@echo "  make thermal-sample  - Run scripts/run_thermal_sample.sh (Fig.17 full + sample Fig.15/16)"
 	@echo "  make clean           - Clean solver build artifacts and outputs/"
@@ -22,6 +24,12 @@ noise:
 
 flex-tile:
 	$(PYTHON) src/flex_tile/simulate.py --verify
+
+prefill:
+	PYTHON=$(PYTHON) bash scripts/run_prefill.sh
+
+prefill-full:
+	PYTHON=$(PYTHON) bash scripts/run_prefill.sh --full
 
 thermal-redraw:
 	$(PYTHON) src/thermal/plot_fig15_fig16.py 15
