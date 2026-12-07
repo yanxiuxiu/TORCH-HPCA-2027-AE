@@ -15,7 +15,7 @@ help:
 	@echo "  make memory             - Run Table III analytical HBM validation"
 	@echo "  make memory-full        - Run Table III full Ramulator + ns-3 HBM validation (uses outputs/deps/ by default)"
 	@echo "  make solver             - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
-	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (Fig.17 full + sample Fig.15/16)"
+	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (sample Fig.15/16 cases)"
 	@echo "  make clean              - Clean solver build artifacts and outputs/"
 
 quick:
@@ -54,7 +54,6 @@ memory-full:
 thermal-redraw:
 	$(PYTHON) src/thermal/plot_fig15_fig16.py 15
 	$(PYTHON) src/thermal/plot_fig15_fig16.py 16
-	$(PYTHON) src/thermal/plot_fig17.py
 
 thermal-verify:
 	$(PYTHON) src/thermal/verify.py

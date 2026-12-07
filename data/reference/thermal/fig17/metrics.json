@@ -1,9 +1,0 @@
-{
-  "no_temperature_postprocess": true,
-  "samples": 13708,
-  "analog_mean_W_per_chip": 187.816830386,
-  "mzm_min_K": 348.636718328,
-  "mzm_max_K": 349.505508798,
-  "mzm_midpoint_K": 349.071113563,
-  "mzm_ptp_K": 0.86879047
-}

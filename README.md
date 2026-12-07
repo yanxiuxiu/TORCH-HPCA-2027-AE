@@ -7,8 +7,8 @@ Self-contained artifact package for **TORCH** (HPCA 2027).
 - `configs/` — YAML simulation parameters (`noise.yaml`, `flex_tile.yaml`, `prefill.yaml`, `communication.yaml`, `memory.yaml`, `thermal.yaml`)
 - `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `run_prefill.sh`, `run_communication.sh`, `run_memory.sh`, `redraw_all.sh`, `build_solver.sh`, `build_table3_deps.sh`, `run_thermal_sample.sh`)
 - `src/` — TORCH simulation, plotting, and verification code (`noise/`, `flex_tile/`, `prefill/`, `communication/`, `memory/`, `thermal/`)
-- `third_party/hotspot/` — Shared HotSpot C solver (`hotspot` for Fig. 17, `export` for Fig. 15–16)
-- `data/inputs/` — Simulation inputs (schematics, prefill traces, floorplans, timing traces, fixed Fig. 17 inputs)
+- `third_party/hotspot/` — Shared HotSpot C solver (`export` for Fig. 15–16)
+- `data/inputs/` — Simulation inputs (schematics, prefill traces, floorplans, timing traces)
 - `data/reference/` — Archived reference datasets for automated verification and fast redrawing
 - `figures/` — Pre-generated paper figures
 - `outputs/` — Generated outputs (created at runtime)
@@ -36,7 +36,7 @@ python3 -m pip install -r requirements.txt
 bash scripts/run_quick.sh
 ```
 
-`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `prefill --full` (60 baseline + 12 TORCH cases), `memory` (Table III analytical check), redraws Fig. 15–17 from `data/reference/`, and runs `src/thermal/verify.py`.
+`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `prefill --full` (60 baseline + 12 TORCH cases), `memory` (Table III analytical check), redraws Fig. 15–16 from `data/reference/`, and runs `src/thermal/verify.py`.
 
 **2. Table III ns-3 & Ramulator replay (optional)** — requires `build-essential cmake git python3-dev`:
 
@@ -58,7 +58,6 @@ Single-case examples:
 bash scripts/run_prefill.sh --full
 python3 src/thermal/replay.py 15 --tile 512 --model OPT175B --batch 16 --layout hom --map
 python3 src/thermal/replay.py 16 --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
-python3 src/thermal/simulate_fig17.py
 ```
 
 `Makefile` wraps the same scripts (`make quick`, `make redraw`, `make prefill-full`, `make table3-deps`, `make communication`, `make memory-full`, `make solver`, `make thermal-sample`, `make clean`). Override `SLU_HEADER`, `LIBS`, or `MKL_RT` when SuperLU/BLAS/oneMKL live outside default paths.

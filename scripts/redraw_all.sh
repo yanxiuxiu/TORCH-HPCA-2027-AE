@@ -10,5 +10,4 @@ cd "${ROOT_DIR}"
 PYTHON="${PYTHON}" bash scripts/run_prefill.sh
 "${PYTHON}" src/thermal/plot_fig15_fig16.py 15
 "${PYTHON}" src/thermal/plot_fig15_fig16.py 16
-"${PYTHON}" src/thermal/plot_fig17.py
 "${PYTHON}" src/thermal/verify.py
