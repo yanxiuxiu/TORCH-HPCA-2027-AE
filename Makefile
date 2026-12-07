@@ -1,17 +1,22 @@
 PYTHON ?= python3
 JOBS ?= 4
 
-.PHONY: help quick redraw noise flex-tile prefill prefill-full thermal-redraw thermal-verify solver thermal-sample clean
+.PHONY: help quick redraw noise flex-tile prefill prefill-full communication communication-full memory memory-full table3-deps thermal-redraw thermal-verify solver thermal-sample clean
 
 help:
 	@echo "TORCH HPCA 2027 Artifact Evaluation targets:"
-	@echo "  make quick           - Run scripts/run_quick.sh (noise + flex-tile + prefill --full + thermal redraw + verify)"
-	@echo "  make redraw          - Run scripts/redraw_all.sh (redraw all figures from data/reference/)"
-	@echo "  make prefill         - Run scripts/run_prefill.sh (fast redraw & verify)"
-	@echo "  make prefill-full    - Run scripts/run_prefill.sh --full (recompute 60 baseline + 12 TORCH cases)"
-	@echo "  make solver          - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
-	@echo "  make thermal-sample  - Run scripts/run_thermal_sample.sh (Fig.17 full + sample Fig.15/16)"
-	@echo "  make clean           - Clean solver build artifacts and outputs/"
+	@echo "  make quick              - Run scripts/run_quick.sh (noise + flex-tile + prefill --full + memory + thermal redraw + verify)"
+	@echo "  make redraw             - Run scripts/redraw_all.sh (redraw all figures from data/reference/)"
+	@echo "  make prefill            - Run scripts/run_prefill.sh (fast redraw & verify)"
+	@echo "  make prefill-full       - Run scripts/run_prefill.sh --full (recompute 60 baseline + 12 TORCH cases)"
+	@echo "  make table3-deps        - Fetch and build ns-3.47 core + Ramulator 2.1.0 into outputs/deps/"
+	@echo "  make communication      - Run Table III ns-3 communication validation (9 representative points, requires NS3_ROOT)"
+	@echo "  make communication-full - Run Table III ns-3 validation (9 representative + 300 curve points, requires NS3_ROOT)"
+	@echo "  make memory             - Run Table III analytical HBM validation"
+	@echo "  make memory-full        - Run Table III full Ramulator + ns-3 HBM validation (uses outputs/deps/ by default)"
+	@echo "  make solver             - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
+	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (Fig.17 full + sample Fig.15/16)"
+	@echo "  make clean              - Clean solver build artifacts and outputs/"
 
 quick:
 	PYTHON=$(PYTHON) bash scripts/run_quick.sh
@@ -30,6 +35,21 @@ prefill:
 
 prefill-full:
 	PYTHON=$(PYTHON) bash scripts/run_prefill.sh --full
+
+table3-deps:
+	PYTHON=$(PYTHON) JOBS=$(JOBS) bash scripts/build_table3_deps.sh
+
+communication:
+	PYTHON=$(PYTHON) bash scripts/run_communication.sh
+
+communication-full:
+	PYTHON=$(PYTHON) bash scripts/run_communication.sh --full
+
+memory:
+	PYTHON=$(PYTHON) bash scripts/run_memory.sh
+
+memory-full:
+	PYTHON=$(PYTHON) bash scripts/run_memory.sh --full --ramulator-root outputs/deps/ramulator2 --ns3-root outputs/deps/ns-3.47
 
 thermal-redraw:
 	$(PYTHON) src/thermal/plot_fig15_fig16.py 15

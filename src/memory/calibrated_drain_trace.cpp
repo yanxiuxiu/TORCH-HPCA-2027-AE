@@ -126,4 +126,4 @@ class CalibratedDrainTrace : public IFrontEnd, public Implementation {
   }
 };
 
-}  // namespace Ramulator
+}

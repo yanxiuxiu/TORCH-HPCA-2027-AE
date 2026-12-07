@@ -195,8 +195,6 @@ void Link::Kick() {
     bool terminal=(p->hop+2 == p->path.size());
     Sram* dest=b->srams.at(p->path.at(p->hop+1)).get();
     Link* next=terminal?nullptr:&b->GetLink(p->path.at(p->hop+1),p->path.at(p->hop+2));
-    // Output queues hold descriptors referencing existing SRAM allocations.
-    // Their limit is not an additional physical payload buffer.
     if (next && !next->CanReserve(p->size)) {
       next->watchers.insert(this); ++it; continue;
     }
@@ -209,8 +207,6 @@ void Link::Kick() {
     it->second.pop_front();
     if (it->second.empty()) queues.erase(it);
     busy=true;
-    // Complete a packet SRAM read before serialization. No unmodeled
-    // source payload copy or SRAM-to-serializer prefetch pipeline.
     if (u<CoreCount) b->srams.at(u)->Access(p->size,false,[this,p,dest,next,terminal] {
       Transmit(p,dest,next,terminal);
     });
@@ -272,8 +268,6 @@ void Sram::AddStored(Bytes n) {
   stored+=n; peakStored=std::max(peakStored,stored); Account();
 }
 void Sram::Receive(Pkt p,bool terminal,std::function<void()> ready) {
-  // The destination address was reserved before packet
-  // transmission. A final packet writes directly to its retained slot.
   Access(p->size,true,[this,p,terminal,ready=std::move(ready)] {
     if (terminal) {
       if (inbound<p->size) throw std::runtime_error("missing destination reservation");
@@ -403,7 +397,6 @@ void Bench::Output() {
     <<",\"packet_bytes\":"<<cfg.packet<<",\"buffer_bytes_per_core\":"<<cfg.buffer<<",\"link_bytes_per_second_per_direction\":"<<cfg.linkRate
     <<",\"fixed_hop_fs\":"<<cfg.hop<<",\"sram_shared_bytes_per_second\":"<<cfg.sramRate
     <<",\"sram_capacity_bytes_per_core\":"<<cfg.capacity<<",\"output_queue_limit_packets\":"<<cfg.queuePackets<<"}\n";
-  // Flow spans and binned link utilization use the original measurement convention.
   std::ofstream tr(fs::path(out)/"trace.json");
   tr<<"{\"displayTimeUnit\":\"ns\",\"traceEvents\":[";
   bool comma=false;

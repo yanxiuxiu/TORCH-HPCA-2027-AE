@@ -4,9 +4,9 @@ Self-contained artifact package for **TORCH** (HPCA 2027).
 
 ## Structure
 
-- `configs/` — YAML simulation parameters (`noise.yaml`, `flex_tile.yaml`, `prefill.yaml`, `thermal.yaml`)
-- `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `run_prefill.sh`, `redraw_all.sh`, `build_solver.sh`, `run_thermal_sample.sh`)
-- `src/` — TORCH simulation, plotting, and verification code (`noise/`, `flex_tile/`, `prefill/`, `thermal/`)
+- `configs/` — YAML simulation parameters (`noise.yaml`, `flex_tile.yaml`, `prefill.yaml`, `communication.yaml`, `memory.yaml`, `thermal.yaml`)
+- `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `run_prefill.sh`, `run_communication.sh`, `run_memory.sh`, `redraw_all.sh`, `build_solver.sh`, `build_table3_deps.sh`, `run_thermal_sample.sh`)
+- `src/` — TORCH simulation, plotting, and verification code (`noise/`, `flex_tile/`, `prefill/`, `communication/`, `memory/`, `thermal/`)
 - `third_party/hotspot/` — Shared HotSpot C solver (`hotspot` for Fig. 17, `export` for Fig. 15–16)
 - `data/inputs/` — Simulation inputs (schematics, prefill traces, floorplans, timing traces, fixed Fig. 17 inputs)
 - `data/reference/` — Archived reference datasets for automated verification and fast redrawing
@@ -36,9 +36,17 @@ python3 -m pip install -r requirements.txt
 bash scripts/run_quick.sh
 ```
 
-`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `prefill --full` (60 baseline + 12 TORCH cases), redraws Fig. 15–17 from `data/reference/`, and runs `src/thermal/verify.py`.
+`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `prefill --full` (60 baseline + 12 TORCH cases), `memory` (Table III analytical check), redraws Fig. 15–17 from `data/reference/`, and runs `src/thermal/verify.py`.
 
-**2. Thermal physics replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`pip install mkl`, Fig. 15–16 only):
+**2. Table III ns-3 & Ramulator replay (optional)** — requires `build-essential cmake git python3-dev`:
+
+```bash
+bash scripts/build_table3_deps.sh
+NS3_ROOT=outputs/deps/ns-3.47 bash scripts/run_communication.sh          # 9 Table III points (--full adds 300 curve points)
+bash scripts/run_memory.sh --full --ramulator-root outputs/deps/ramulator2 --ns3-root outputs/deps/ns-3.47
+```
+
+**3. Thermal physics replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`pip install mkl`, Fig. 15–16 only):
 
 ```bash
 bash scripts/run_thermal_sample.sh
@@ -53,7 +61,7 @@ python3 src/thermal/replay.py 16 --tile 256 --model GPT76B --batch 128 --layout 
 python3 src/thermal/simulate_fig17.py
 ```
 
-`Makefile` wraps the same scripts (`make quick`, `make redraw`, `make prefill`, `make prefill-full`, `make solver`, `make thermal-sample`, `make clean`). Override `SLU_HEADER`, `LIBS`, or `MKL_RT` when SuperLU/BLAS/oneMKL live outside default paths.
+`Makefile` wraps the same scripts (`make quick`, `make redraw`, `make prefill-full`, `make table3-deps`, `make communication`, `make memory-full`, `make solver`, `make thermal-sample`, `make clean`). Override `SLU_HEADER`, `LIBS`, or `MKL_RT` when SuperLU/BLAS/oneMKL live outside default paths.
 
 ## License
 
