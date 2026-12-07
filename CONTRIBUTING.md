@@ -53,3 +53,14 @@ Before pushing `feat/<module>`, verify all of the following on Linux / WSL:
 - [ ] No hardcoded absolute paths (`/home/...`, `/mnt/...`, `C:\...`) exist anywhere in `src/<module>/` or `configs/<module>.yaml`.
 - [ ] `outputs/` and temporary build files are cleaned before committing (`git status` contains only intended source/config/data/figure files).
 - [ ] Include in your commit/PR summary: (1) corresponding paper figure/table, (2) estimated runtime (quick vs. full), and (3) any extra system/Docker dependencies.
+
+## 6. Final Paper & Release TODO
+
+- [ ] **Update Section VII-C (Page 10, Fig. 14 ablation prose)** to match the recomputed `outputs/ablation/ablation_opt175b_ae.pdf`:
+  - `1.82×` → **`1.83×`** (Naïve TORCH performance vs. DGX B200 4 TB/s)
+  - `2.40×` → **`2.44×`** (+ FOCA performance)
+  - `92%` → **`88.0%`** (THCA normalized MZM temperature fluctuation reduction on OPT-175B, B=16, 512×512 Tile: `3.09 K → 0.37 K`, ratio `0.12`)
+  - `2.4× to 2.59×` → **`2.44× to 2.56×`** (+ DOCE performance)
+- [ ] **Check Abstract (Page 1)** thermal reduction headline (`85%` vs. Section VII-D 8-config average `82.4%` / OPT-175B B=16 `88.0%`).
+- [ ] **Replace Fig. 14 PDF** in the manuscript with `figures/ablation/ablation_opt175b_ae.pdf` (also exported to `PDF/exp_ablation_new.pdf`).
+- [ ] **Camera-ready AE freeze**: unify figure filenames across `figures/` and `src/` to match final paper figure numbers, run full `docker build` + `docker run` verification, and delete this temporary `CONTRIBUTING.md`.
