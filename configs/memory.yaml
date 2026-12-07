@@ -1,0 +1,50 @@
+payload_bytes_per_core: [500000, 1000000, 2000000, 4000000]
+row_cores: 16
+hbm:
+  channels: 8
+  channel_width_bits: 64
+  request_bytes: 32
+  read_queue_entries: 32
+  write_queue_entries: 32
+  organization: HBM3_16Gb_8hi
+  timing: HBM3_6400Mbps
+  controller: HBM34
+  scheduler: FRFCFSRowHit
+  row_policy: Open
+  refresh: AllBank
+  frontend_clock_ratio: 16
+  streaming_columns: 32
+  stagger_rows: true
+  timing_CK:
+    rate: 6400
+    tCK_ps: 625
+    nBL: 2
+    nCL: 20
+    nRCDRD: 31
+    nRCDWR: 15
+    nRP: 26
+    nRAS: 45
+    nWR: 33
+    nRTP: 9
+    nCWL: 10
+    nRFC: 560
+    nREFI: 6240
+  tick_ns: 0.3125
+mesh:
+  link_GBps: 500
+  hop_ns: 20
+  chunk_bytes: 4096
+  buffer_bytes: 65536
+  sram_bytes: 32000000
+  sram_GBps: 2000
+  extra_hbm_startup_ns: 0
+verification:
+  native_tolerance_us: 0.000000001
+  analytical_tolerance_us: 0.000000001
+  reference_tolerance_us: 0.00000001
+  rate_tolerance_GBps: 0.000000001
+  error_tolerance_pct: 0.00000001
+  paper_latency_tolerance_us: 0.01
+versions:
+  ramulator_commit: 72427a1bba3771564c4fb0e494ba02242fd1eaa7
+  ns3_release: '3.47'
