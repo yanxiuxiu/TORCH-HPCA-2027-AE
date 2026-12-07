@@ -1,0 +1,29 @@
+{
+  "row": 0,
+  "column": 1,
+  "mode": "TORCH",
+  "display_model": "OPT 175B",
+  "source_file": "Prefill_QKV_QK_Overlap_B16.json",
+  "source_case": "GPT-3 175B (QKV-QK 1/8 overlap):Code:m2",
+  "xmax_ms": 280,
+  "tick_step_ms": 40,
+  "resource_service_ms": {
+    "Optical": 156.79568261059367,
+    "Electrical": 24.751091220479996,
+    "Vector": 4.657634781866666,
+    "Mesh-Optical": 31.314935807999998,
+    "Mesh-Electrical": 15.2202903552,
+    "HBM-Weight": 6.637725538461538,
+    "HBM-KV": 5.899680351648351
+  },
+  "overall_attribution_ms": {
+    "Optical": 156.79568300000003,
+    "Electrical": 0.0,
+    "Vector": 4.657634999999978,
+    "Mesh-Optical": 2.600712999999999,
+    "Mesh-Electrical": 0.0,
+    "HBM-Weight": 0.0,
+    "HBM-KV": 0.0
+  },
+  "overall_latency_ms": 164.0540314511479
+}
