@@ -10,6 +10,7 @@ import tempfile
 
 import numpy as np
 from scipy import linalg, sparse
+import yaml
 
 from pardiso import solves
 import transient
@@ -17,18 +18,21 @@ from transient import check, inputs, response, select
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DATA_DIR = ROOT / "data/thermal"
-MESH = 256
-CHIP_LAYERS = 6
-LAYOUTS = ("hom", "3x3", "2x3", "2x2")
-MODELS = ("GPT76B", "OPT175B")
-PAPER_TO_TRACE = {16: 256, 128: 512}
-FACTORS = (.125, .25, .5, .75, 1., 1.25, 1.5, 2., 4., 8.)
+INPUT_DIR = ROOT / "data/inputs/thermal"
+REF_DIR = ROOT / "data/reference/thermal"
+_CFG = yaml.safe_load((ROOT / "configs/thermal.yaml").read_text(encoding="utf-8"))["fig15_fig16"]
+MESH = int(_CFG["mesh"])
+CHIP_LAYERS = int(_CFG["chip_layers"])
+TILES = tuple(int(t) for t in _CFG["tiles"])
+LAYOUTS = tuple(_CFG["layouts"])
+MODELS = tuple(_CFG["models"])
+PAPER_TO_TRACE = {int(k): int(v) for k, v in _CFG["reference_batch_id"].items()}
+FACTORS = tuple(float(f) for f in _CFG["factors"])
 
 
 def archived(figure):
     name = "bars" if figure == 15 else "points"
-    path = DATA_DIR / f"fig{figure}/{name}.json"
+    path = REF_DIR / f"fig{figure}/{name}.json"
     return json.loads(path.read_text())
 
 
@@ -128,7 +132,7 @@ def run(args):
     exporter=args.exporter.resolve(strict=True)
     Q=projection(exporter,tile,layout,panel,args,points)
     G,C,p,B=network(exporter,args.case_dir,tile,layout,panel,ref["R"])
-    es,on,duty,times,dt,mix,steps,h,x=inputs(model,batch,changed)
+    es,on,duty,times,dt,mix,steps,h,x=inputs(model,args.batch,changed)
     np.testing.assert_allclose(times[-1]/1000,ref["period_ms"],rtol=0,atol=1e-7)
     ss=solves(G,C,(p+B@duty)[:,None],[0.],f"{tile}-{layout}")[0][:CHIP_LAYERS*MESH**2,0]
     H=Q.T@(G@Q)
@@ -154,7 +158,7 @@ def run(args):
     if args.map:
         start=4*MESH**2
         grid=np.concatenate([np.ptp(Z[i:i+256]@W,axis=1) for i in range(start,start+MESH**2,256)])
-        with np.load(DATA_DIR / f"fig15/map_{layout}.npz") as reference_map:
+        with np.load(REF_DIR / f"fig15/map_{layout}.npz") as reference_map:
             np.testing.assert_allclose(grid.reshape(MESH,MESH),reference_map["grid"],rtol=0,atol=.003)
         np.savez_compressed(out/f"map_{layout}.npz",grid=grid.reshape(MESH,MESH),roi=cells-start,idx=cell-start)
     name=f"{args.panel}_{tile}_{layout}_{model}_B{args.batch}_{args.factor:g}R"
@@ -167,16 +171,16 @@ def run(args):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("figure",type=int,choices=(15,16))
-    p.add_argument("--tile",type=int,choices=(256,512),default=512)
+    p.add_argument("--tile",type=int,choices=TILES,default=512)
     p.add_argument("--layout",choices=LAYOUTS,default="hom")
     p.add_argument("--model",choices=MODELS,default="OPT175B")
-    p.add_argument("--batch",type=int,choices=PAPER_TO_TRACE,default=16,help="Paper label, not the relative trace ID")
+    p.add_argument("--batch",type=int,choices=PAPER_TO_TRACE,default=16)
     p.add_argument("--panel",choices=("a","b"),default="b")
     p.add_argument("--factor",type=float,choices=FACTORS,default=1.)
     p.add_argument("--map",action="store_true")
-    p.add_argument("--case-dir", type=Path, default=DATA_DIR/"cases", help="Author-archived thermal fixtures")
-    p.add_argument("--trace-dir", type=Path, default=DATA_DIR/"timing", help="Author-archived Code/m2 schedules")
-    p.add_argument("--exporter",type=Path,default=ROOT/"solver/export")
+    p.add_argument("--case-dir", type=Path, default=INPUT_DIR/"cases", help="Thermal floorplan cases")
+    p.add_argument("--trace-dir", type=Path, default=INPUT_DIR/"timing", help="Operator timing schedules")
+    p.add_argument("--exporter",type=Path,default=ROOT/"third_party/hotspot/export")
     p.add_argument("--output",type=Path)
     args=p.parse_args()
     if args.output is None:

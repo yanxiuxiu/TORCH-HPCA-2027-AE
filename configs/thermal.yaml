@@ -1,0 +1,38 @@
+fig15_fig16:
+  mesh: 256
+  chip_layers: 6
+  tiles: [256, 512]
+  layouts: [hom, 3x3, 2x3, 2x2]
+  models: [GPT76B, OPT175B]
+  batches: [16, 128]
+  factors: [0.125, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 4.0, 8.0]
+  reference_batch_id:
+    16: 256
+    128: 512
+
+fig17:
+  actual_dt_us: 0.4998960672022202
+  steps_per_layer: 3427
+  layer_count: 10
+  first_plot_layer: 7
+  probe: chip_r1_c1__modulator_over_dac_top
+  command:
+    - -c
+    - wafer_hotspot.config
+    - -grid_layer_file
+    - inputs/wafer_stack.lcf
+    - -model_type
+    - grid
+    - -detailed_3D
+    - "on"
+    - -p
+    - inputs/workload.ptrace
+    - -o
+    - outputs/workload.transient
+  environment:
+    OPENBLAS_NUM_THREADS: "1"
+    OMP_NUM_THREADS: "1"
+    TORCH_INIT_PTRACE: inputs/initial_mean.ptrace
+    TORCH_INITIAL_GRID: outputs/initial.grid.steady
+    TORCH_BASIS_PTRACE: inputs/spatial_basis.ptrace
+    TORCH_SLIM_OUTPUT: "1"

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,11 +8,12 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 import xlsxwriter
+import yaml
 
 from plot_power_breakdown import write_pdf
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = ROOT / "data" / "flex_tile"
+REF_DIR = ROOT / "data" / "reference" / "flex_tile"
 SHEET = "flexible_tile_power_breakdown"
 
 
@@ -45,7 +45,7 @@ class Result:
 
 
 def load_config(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    return yaml.safe_load(path.read_text(encoding="utf-8-sig"))
 
 
 def simulate(cfg: dict) -> tuple[tuple[float, ...], float, list[Result]]:
@@ -226,11 +226,11 @@ def verify_against_reference(actual: Path, reference: Path) -> tuple[int, int]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=DATA_DIR / "config.json")
+    parser.add_argument("--config", type=Path, default=ROOT / "configs" / "flex_tile.yaml")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "outputs" / "flex_tile")
     parser.add_argument("--verify", action="store_true",
-                        help="Compare generated workbook cell-by-cell against data/flex_tile/reference/flexible_tile.xlsx")
-    parser.add_argument("--reference", type=Path, default=DATA_DIR / "reference" / "flexible_tile.xlsx",
+                        help="Compare generated workbook cell-by-cell against data/reference/flex_tile/flexible_tile.xlsx")
+    parser.add_argument("--reference", type=Path, default=REF_DIR / "flexible_tile.xlsx",
                         help="Reference XLSX path used with --verify")
     args = parser.parse_args()
     cfg = load_config(args.config)

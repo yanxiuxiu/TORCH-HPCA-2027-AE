@@ -8,9 +8,11 @@ import subprocess
 import tempfile
 
 import numpy as np
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = ROOT / "data/thermal/fig17"
+INPUT_DIR = ROOT / "data/inputs/thermal/fig17"
+REF_DIR = ROOT / "data/reference/thermal/fig17"
 
 
 def main():
@@ -18,29 +20,29 @@ def main():
     parser.add_argument(
         "--hotspot",
         type=Path,
-        default=ROOT / "solver/hotspot",
-        help="Path to the compiled HotSpot binary (built via solver/)",
+        default=ROOT / "third_party/hotspot/hotspot",
+        help="Path to the compiled HotSpot binary (built via third_party/hotspot/)",
     )
-    parser.add_argument("--inputs", type=Path, default=DATA_DIR / "simulation/inputs",
+    parser.add_argument("--config", type=Path, default=ROOT / "configs/thermal.yaml")
+    parser.add_argument("--inputs", type=Path, default=INPUT_DIR / "inputs",
                         help="Directory of fixed-input traces and HotSpot floorplans")
-    parser.add_argument("--reference", type=Path, default=DATA_DIR / "reference/mzm_temperature.csv",
+    parser.add_argument("--reference", type=Path, default=REF_DIR / "mzm_temperature.csv",
                         help="Optional author-archived CSV for sample-by-sample comparison")
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/fig17/simulation")
     args = parser.parse_args()
     hotspot = args.hotspot.resolve(strict=True)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    case = DATA_DIR / "simulation"
     inputs = args.inputs.resolve()
     if not (inputs / "workload.ptrace.gz").is_file():
-        parser.error(f"Archived input is missing from {inputs}; supply --inputs (see README).")
-    meta = json.loads((case / "settings.json").read_text())
+        parser.error(f"Archived input is missing from {inputs}; supply --inputs.")
+    meta = yaml.safe_load(args.config.read_text(encoding="utf-8"))["fig17"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("TORCH_")}
     env.update(meta["environment"])
     with tempfile.TemporaryDirectory(prefix="torch-fig17-") as tmp:
         wd = Path(tmp)
         shutil.copytree(inputs, wd / "inputs", ignore=shutil.ignore_patterns("*.gz"))
-        shutil.copyfile(case / "wafer_hotspot.config", wd / "wafer_hotspot.config")
+        shutil.copyfile(INPUT_DIR / "wafer_hotspot.config", wd / "wafer_hotspot.config")
         with gzip.open(inputs / "workload.ptrace.gz", "rb") as src, (wd / "inputs/workload.ptrace").open("wb") as dst:
             shutil.copyfileobj(src, dst)
         (wd / "outputs").mkdir()
@@ -59,7 +61,7 @@ def main():
     output = np.column_stack((t,y))
     np.savetxt(out / "mzm_temperature.csv", output, delimiter=",", comments="",
                header="time_ms,sim_MZM_K", fmt="%.12f")
-    metrics=json.loads((DATA_DIR / "reference/metrics.json").read_text())
+    metrics=json.loads((REF_DIR / "metrics.json").read_text())
     np.testing.assert_allclose([y.min(),y.max(),np.ptp(y)],
                                [metrics["mzm_min_K"],metrics["mzm_max_K"],metrics["mzm_ptp_K"]],
                                rtol=0,atol=2e-5)

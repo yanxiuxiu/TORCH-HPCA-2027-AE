@@ -7,8 +7,8 @@ from scipy import signal
 import peak as guard
 
 guard.EPS=.003
-TIMING_DIR=Path(__file__).resolve().parents[2]/'data/thermal/timing'
-LANES={'光GEMM':0,'电GEMM':1,'光算子电通信':2,'电GEMM电通信':2,'HBM I/O':2,'电非线性':None}
+TIMING_DIR=Path(__file__).resolve().parents[2]/'data/inputs/thermal/timing'
+LANES={'optical_gemm':0,'electrical_gemm':1,'optical_comm':2,'electrical_comm':2,'hbm_io':2,'electrical_nonlinear':None}
 
 def trace_csv(path):
     groups=defaultdict(list)
@@ -49,7 +49,7 @@ def activity(rows,maxdt):
     return t[1:],np.column_stack(u),dt,layers
 
 def trace(m,b):
-    path=next(TIMING_DIR.glob(f'{m}_*_1xb{b}.csv.gz'))
+    path=TIMING_DIR/f'{m}_B{b}.csv.gz'
     return trace_csv(path)['Code','m2']
 
 def events(m,b,comm):

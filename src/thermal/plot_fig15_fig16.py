@@ -18,7 +18,7 @@ parser.add_argument('figure', choices=('15','16'))
 parser.add_argument('--output',type=Path)
 parser.add_argument('--font-dir',type=Path,help='Optional directory containing calibri.ttf and calibrib.ttf')
 args=parser.parse_args()
-D=ROOT/'data'/'thermal'/f'fig{args.figure}'
+D=ROOT/'data'/'reference'/'thermal'/f'fig{args.figure}'
 O=(args.output or ROOT/'outputs'/f'fig{args.figure}').resolve()
 O.mkdir(parents=True,exist_ok=True)
 GS=ghostscript()

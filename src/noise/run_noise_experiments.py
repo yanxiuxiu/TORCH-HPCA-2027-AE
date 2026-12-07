@@ -1,20 +1,21 @@
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 
-T = 128
-LAMBDA = 8
-N_TRIAL = 1000
-SEED = 20260613
-RELATIVE_ERROR_THRESHOLD = 1 / 128
+_CFG = yaml.safe_load((Path(__file__).resolve().parents[2] / "configs/noise.yaml").read_text(encoding="utf-8"))["sensitivity"]
+T = int(_CFG["time_steps"])
+LAMBDA = int(_CFG["wavelengths"])
+N_TRIAL = int(_CFG["n_trial"])
+SEED = int(_CFG["seed"])
+RELATIVE_ERROR_THRESHOLD = float(_CFG["relative_error_threshold"])
 
-MODULATOR_SIGMAS = np.linspace(0.0, 0.2, 201)
+_MOD = _CFG["modulator_sigmas"]
+MODULATOR_SIGMAS = np.linspace(float(_MOD["start"]), float(_MOD["stop"]), int(_MOD["num"]))
 SIGNED_SWEEPS = {
-    "mux_theta": np.linspace(-0.2, 0.2, 81),
-    "phase": np.linspace(-0.2, 0.2, 81),
-    "wdm_mux": np.linspace(-0.3, 0.3, 81),
-    "wdm_coupler": np.linspace(-0.3, 0.3, 81),
+    name: np.linspace(float(s["start"]), float(s["stop"]), int(s["num"]))
+    for name, s in _CFG["signed_sweeps"].items()
 }
 CSV_NAME = "sensitivity_final_results.csv"
 

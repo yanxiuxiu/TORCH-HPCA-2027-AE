@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PYTHON="${PYTHON:-python3}"
+
+cd "${ROOT_DIR}"
+"${PYTHON}" src/noise/reproduce.py
+"${PYTHON}" src/flex_tile/simulate.py --verify
+"${PYTHON}" src/thermal/plot_fig15_fig16.py 15
+"${PYTHON}" src/thermal/plot_fig15_fig16.py 16
+"${PYTHON}" src/thermal/plot_fig17.py
+"${PYTHON}" src/thermal/verify.py
+echo "All quick reproduction and verification checks PASSED."

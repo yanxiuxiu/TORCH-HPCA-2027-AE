@@ -4,9 +4,12 @@ Self-contained artifact package for **TORCH** (HPCA 2027).
 
 ## Structure
 
-- `src/` — Simulation, plotting, and verification scripts (`noise/`, `flex_tile/`, `thermal/`)
-- `solver/` — Shared HotSpot C source (`hotspot` for Fig. 17, `export` for Fig. 15–16)
-- `data/` — Configs, archived reference datasets, and thermal simulation inputs
+- `configs/` — YAML simulation parameters (`noise.yaml`, `flex_tile.yaml`, `thermal.yaml`)
+- `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `redraw_all.sh`, `build_solver.sh`, `run_thermal_sample.sh`)
+- `src/` — TORCH simulation, plotting, and verification code (`noise/`, `flex_tile/`, `thermal/`)
+- `third_party/hotspot/` — Shared HotSpot C solver (`hotspot` for Fig. 17, `export` for Fig. 15–16)
+- `data/inputs/` — Simulation inputs (schematics, floorplans, timing traces, fixed Fig. 17 inputs)
+- `data/reference/` — Archived reference datasets for automated verification and fast redrawing
 - `figures/` — Pre-generated paper figures
 - `outputs/` — Generated outputs (created at runtime)
 
@@ -14,30 +17,29 @@ Self-contained artifact package for **TORCH** (HPCA 2027).
 
 ### Docker (Recommended)
 
+The image pre-builds `third_party/hotspot/` and verifies `oneMKL` loading during `docker build`:
+
 ```bash
 docker build -t torch-hpca27-ae .
-docker run --rm torch-hpca27-ae make quick
-docker run --rm torch-hpca27-ae make thermal-sample
+docker run --rm torch-hpca27-ae bash scripts/run_quick.sh
+docker run --rm torch-hpca27-ae bash scripts/run_thermal_sample.sh
 ```
 
 ### Native Linux / WSL
 
-**1. Lightweight reproduction & verification (`make quick`)** — requires Python 3.10+ and Ghostscript (`apt-get install ghostscript`):
+**1. Kick-the-Tires & lightweight verification** — requires Python 3.10+ and Ghostscript (`apt-get install ghostscript`):
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
-make quick
+bash scripts/run_quick.sh
 ```
 
-`make quick` runs `src/noise/reproduce.py`, `src/flex_tile/simulate.py --verify`, redraws Fig. 15–17 from `data/thermal/`, and checks all outputs via `src/thermal/verify.py`.
-
-**2. Full thermal replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`libmkl_rt.so`, Fig. 15–16 only):
+**2. Thermal physics replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`pip install mkl`, Fig. 15–16 only):
 
 ```bash
-make solver
-make thermal-sample
+bash scripts/run_thermal_sample.sh
 ```
 
 Single-case examples:
@@ -48,12 +50,8 @@ python3 src/thermal/replay.py 16 --tile 256 --model GPT76B --batch 128 --layout 
 python3 src/thermal/simulate_fig17.py
 ```
 
-## Notes
-
-- **Batch labels (Fig. 15–16)**: Paper labels `B=16` / `B=128` correspond to timing-trace IDs `batch=256` / `512` in `data/thermal/`. CLI flags (`--batch 16` / `128`) accept paper labels.
-- **Custom solver paths**: Override `SLU_HEADER`, `LIBS`, or `MKL_RT` if SuperLU/BLAS/oneMKL are installed outside default system paths.
-- **Redraw only**: Run `make redraw` to regenerate all figures from `data/` without re-running simulations.
+`Makefile` wraps the same scripts (`make quick`, `make redraw`, `make solver`, `make thermal-sample`, `make clean`). Override `SLU_HEADER`, `LIBS`, or `MKL_RT` when SuperLU/BLAS/oneMKL live outside default paths.
 
 ## License
 
-Released under the [MIT License](LICENSE). Bundled HotSpot C sources under `solver/` follow [`solver/LICENSE`](solver/LICENSE).
+Released under the [MIT License](LICENSE). Bundled HotSpot C sources under `third_party/hotspot/` follow [`third_party/hotspot/LICENSE`](third_party/hotspot/LICENSE).

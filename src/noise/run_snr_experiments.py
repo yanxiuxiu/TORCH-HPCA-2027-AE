@@ -1,27 +1,29 @@
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 
-LAMBDA = 8
-T_VALUES = np.array([16, 32, 64, 128, 256, 512])
-DAC_BITS = np.arange(1, 9)
-N_TRIAL = 1000
-SEED = 20260613
+_CFG = yaml.safe_load((Path(__file__).resolve().parents[2] / "configs/noise.yaml").read_text(encoding="utf-8"))["snr"]
+LAMBDA = int(_CFG["wavelengths"])
+T_VALUES = np.array(_CFG["t_values"])
+DAC_BITS = np.array(_CFG["dac_bits"])
+N_TRIAL = int(_CFG["n_trial"])
+SEED = int(_CFG["seed"])
 
-Q_E = 1.602176634e-19
-R_PD = 1.0
-I_DARK = 20e-9
-F_S = 12e9
+Q_E = float(_CFG["q_e"])
+R_PD = float(_CFG["r_pd"])
+I_DARK = float(_CFG["i_dark"])
+F_S = float(_CFG["f_s"])
 TAU_S = 1.0 / F_S
-P_U_MAIN = 10e-6
-I_N_TIA_NOMINAL = 8e-12
+P_U_MAIN = float(_CFG["p_u_main"])
+I_N_TIA_NOMINAL = float(_CFG["i_n_tia_nominal"])
 
-SIGMA_MOD = 3e-3
-SIGMA_THETA = 2e-2
-SIGMA_DELTA_PHI = 2e-2
-SIGMA_WDM_MUX = 3e-2
-SIGMA_WDM_CPL = 1e-2
+SIGMA_MOD = float(_CFG["sigma_mod"])
+SIGMA_THETA = float(_CFG["sigma_theta"])
+SIGMA_DELTA_PHI = float(_CFG["sigma_delta_phi"])
+SIGMA_WDM_MUX = float(_CFG["sigma_wdm_mux"])
+SIGMA_WDM_CPL = float(_CFG["sigma_wdm_cpl"])
 CSV_NAME = "snr_results_nominal_tia.csv"
 
 

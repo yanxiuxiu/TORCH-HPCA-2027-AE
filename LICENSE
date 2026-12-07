@@ -22,5 +22,5 @@ SOFTWARE.
 
 ---
 Third-party notice:
-The HotSpot C source code under `solver/` is redistributed under its original
-license; see `solver/LICENSE`.
+The HotSpot C source code under `third_party/hotspot/` is redistributed under
+its original license; see `third_party/hotspot/LICENSE`.

@@ -18,9 +18,9 @@ from run_snr_experiments import CSV_NAME as SNR_CSV
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = ROOT / "data" / "noise"
+REF_DIR = ROOT / "data" / "reference" / "noise"
 DEFAULT_OUTPUT = ROOT / "outputs" / "noise"
-SCHEMATIC = DATA_DIR / "assets" / "noise_modeling.pdf"
+SCHEMATIC = ROOT / "data" / "inputs" / "noise" / "noise_modeling.pdf"
 DPI = 300
 PANEL_MARGIN_PT = 2.52
 LABEL_PT = 18

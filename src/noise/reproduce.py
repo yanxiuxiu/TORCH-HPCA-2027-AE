@@ -5,7 +5,7 @@ from pathlib import Path
 
 import run_noise_experiments
 import run_snr_experiments
-from plot_noise import DATA_DIR, DEFAULT_OUTPUT, plot
+from plot_noise import DEFAULT_OUTPUT, REF_DIR, plot
 
 
 def check_results(actual: Path, expected: Path) -> int:
@@ -34,7 +34,7 @@ def main():
 
     for experiment in (run_noise_experiments, run_snr_experiments):
         path = experiment.run(output / "data")
-        rows = check_results(path, DATA_DIR / "reference" / path.name)
+        rows = check_results(path, REF_DIR / path.name)
         print(f"Verified {rows} rows: {path.name}", flush=True)
     plot(output / "data", output / "figures")
     print(f"Figures: {output / 'figures'}")

@@ -28,6 +28,9 @@ ENV PATH="/opt/venv/bin:${PATH}" \
 
 COPY . /workspace
 
-RUN make -C solver -j4 SUPERLU=1 export
+RUN bash scripts/build_solver.sh \
+    && test -x third_party/hotspot/hotspot \
+    && test -x third_party/hotspot/export \
+    && python3 -c "import sys, yaml; sys.path.insert(0, 'src/thermal'); import pardiso; pardiso.load_mkl()"
 
-CMD ["make", "quick"]
+CMD ["bash", "scripts/run_quick.sh"]

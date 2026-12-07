@@ -23,9 +23,9 @@ def main():
     p.add_argument("--rendered", type=Path, help="Also check the PDFs redrawn to this directory.")
     p.add_argument("--fig17-data-dir", type=Path, help="Alternate directory with the Fig.17 plot traces.")
     args = p.parse_args()
-    p15 = ROOT / "data/thermal/fig15"
-    p16 = ROOT / "data/thermal/fig16"
-    p17 = ROOT / "data/thermal/fig17/reference"
+    p15 = ROOT / "data/reference/thermal/fig15"
+    p16 = ROOT / "data/reference/thermal/fig16"
+    p17 = ROOT / "data/reference/thermal/fig17"
     arr = json.loads((p15 / "bars.json").read_text())
     sweep = json.loads((p16 / "points.json").read_text())
     bars = {(r["panel"], *key(r)):r for r in arr}

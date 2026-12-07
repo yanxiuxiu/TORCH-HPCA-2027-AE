@@ -1,0 +1,45 @@
+sensitivity:
+  time_steps: 128
+  wavelengths: 8
+  n_trial: 1000
+  seed: 20260613
+  relative_error_threshold: 0.0078125
+  modulator_sigmas:
+    start: 0.0
+    stop: 0.2
+    num: 201
+  signed_sweeps:
+    mux_theta:
+      start: -0.2
+      stop: 0.2
+      num: 81
+    phase:
+      start: -0.2
+      stop: 0.2
+      num: 81
+    wdm_mux:
+      start: -0.3
+      stop: 0.3
+      num: 81
+    wdm_coupler:
+      start: -0.3
+      stop: 0.3
+      num: 81
+
+snr:
+  wavelengths: 8
+  t_values: [16, 32, 64, 128, 256, 512]
+  dac_bits: [1, 2, 3, 4, 5, 6, 7, 8]
+  n_trial: 1000
+  seed: 20260613
+  q_e: 1.602176634e-19
+  r_pd: 1.0
+  i_dark: 2.0e-8
+  f_s: 1.2e10
+  p_u_main: 1.0e-5
+  i_n_tia_nominal: 8.0e-12
+  sigma_mod: 3.0e-3
+  sigma_theta: 2.0e-2
+  sigma_delta_phi: 2.0e-2
+  sigma_wdm_mux: 3.0e-2
+  sigma_wdm_cpl: 1.0e-2

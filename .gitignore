@@ -6,12 +6,12 @@ __pycache__/
 outputs/
 *.tmp
 
-solver/hotspot
-solver/export
-solver/hotfloorplan
-solver/*.o
-solver/*.d
-solver/*.a
+third_party/hotspot/hotspot
+third_party/hotspot/export
+third_party/hotspot/hotfloorplan
+third_party/hotspot/*.o
+third_party/hotspot/*.d
+third_party/hotspot/*.a
 
 .DS_Store
 Thumbs.db
