@@ -1,0 +1,76 @@
+# TORCH Fig.11: 512 x 512 tile power breakdown. Fields include units.
+geometry:
+  chip_size: 128
+  chip_edge_mm: 22
+  tile_chips_per_edge: 4
+  extra_tile_chips_per_edge: 8
+  wavelengths: 16
+  adc_count_reduction: 16
+  data_bits: 8
+  io_clock_ghz: 2
+  cores_per_chip: 16
+  chip_other_area_fraction: 0.2
+
+devices:
+  dac:       {area_um2: 9500, power_mw: 40}
+  adc:       {area_um2: 5500, power_mw: 1.4}
+  mzi:       {area_um2: 5000, power_mw: 2.25}
+  mzm:       {area_um2: 5000, power_mw: 2.25}
+  mux_demux: {width_um: 400, length_um: 250, filters_per_pair: 2, count_per_chip: 256, power_mw: 0}
+  pd_tia:    {area_um2: 400, power_mw: 0.2}
+  crossbar:  {edge_mm: 0.12, power_mw: 0}
+  laser:     {count_per_chip: 1, chip_w: 2.03, tile_w: 27.47}
+
+digital:
+  chip_ctrl_tbps: 56
+  ctrl_annotation_gb_s_mm2: 1000  # Workbook B21 is contextual; the area calculation uses C26.
+  ctrl_calc_gb_s_mm2: 1200
+  ctrl_chip_efficiency_entry: 0
+  ctrl_chip_w: 0
+  ctrl_core_w: 0
+  chip_gemm_tflops: 200
+  gemm_tflops_mm2: 2.5
+  gemm_tflops_w: 2.7
+  sram_mb_mm2: 2
+  chip_sram_annotation_w: 81.2    # Workbook F28; tile SRAM power is computed from per-core values and counts.
+  homogeneous_core_sram_w: 6.1
+  c_cores: 4
+  m_cores: 12
+  c_sram_w: 1.5
+  m_sram_w: 7.5
+  m_gemm_tflops: 0
+  c_ctrl_ratio: 0.25
+  m_ctrl_ratio: 1.25
+  noc_pj_byte_hop: 0.2
+  noc_tbps: 48
+  noc_hops: 2
+  noi_pj_bit: 0.35
+  noi_tbps: 8
+  vector_w: 15
+  rounded_c_bw_tbps: 0.88
+  rounded_m_bw_tbps: 4.38
+  layout_2x3: {c_cores: 6, c_sram_factor: 2, adjusted_c_w: 4.5, adjusted_c_sram_factor: 3}
+  layout_3x3: {c_cores: 9, c_sram_factor: 3, adjusted_c_w: 6, adjusted_c_sram_factor: 4}
+  sram_slots: 64
+  m_sram_reference_slots: 5
+
+hbm:
+  tile_tbps: 40
+  pJ_bit: 3.9
+  stacks: 40
+  watts_per_stack: 11
+  stacks_per_single_chip: 2
+
+# Latency model migrated from cells U36:U37 of the optical-throughput worksheet.
+# The timing factor of 4 is independent of the ADC device-count reduction of 16 (B2).
+optical_throughput:
+  dac_sample_hz: 12000000000
+  adc_sample_hz: 2000000000
+  adc_time_factor: 4
+  accumulation_k: 1024
+  operations_per_mac: 2
+
+workload: {batch: 16, sequence: 1000, hidden: 8192, qkv_projections: 3}
+lightening: {chip_optical_w: 739.3, chip_mm2: 672, chip_optical_tops: 2530}
+# Workbook cells Q29:S29 and S25 are separate estimates and do not drive Fig. 11.
+scratch_estimate: {chip_digital_w_rounded: 226, tile_optical_tops_rounded: 73209, tiles: 4, hbm_groups: 2, other_w: 2900}
