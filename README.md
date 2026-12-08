@@ -38,11 +38,11 @@ bash scripts/run_quick.sh
 
 `run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `power_breakdown`, `prefill --full` (60 baseline + 12 TORCH cases), `memory` (HBM analytical check), `accuracy` (model accuracy reference summary + dry-run plan), redraws the thermal fluctuations and cooling sensitivity figures from `data/reference/`, runs `src/thermal/verify.py`, and derives the ablation study figure (`ablation`) from the upstream outputs.
 
-**2. Table III ns-3 & Ramulator replay (optional)** — requires `build-essential cmake git python3-dev`:
+**2. Simulator cross-validation via ns-3 & Ramulator (optional)** — requires `build-essential cmake git python3-dev`:
 
 ```bash
 bash scripts/build_table3_deps.sh
-NS3_ROOT=outputs/deps/ns-3.47 bash scripts/run_communication.sh          # 9 Table III points (--full adds 300 curve points)
+NS3_ROOT=outputs/deps/ns-3.47 bash scripts/run_communication.sh          # 9 validation points (--full adds 300 curve points)
 bash scripts/run_memory.sh --full --ramulator-root outputs/deps/ramulator2 --ns3-root outputs/deps/ns-3.47
 ```
 
@@ -60,7 +60,7 @@ python3 src/thermal/replay.py fluctuations --tile 512 --model OPT175B --batch 16
 python3 src/thermal/replay.py cooling --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
 ```
 
-**4. Table V GPU accuracy replay** — our paper results were collected on NVIDIA A800 80 GB GPUs, and a GPU is recommended for reproducing Table V (`PyTorch 2.5.1` with CUDA 12.4 + `pip install -r requirements-gpu.txt`). If full multi-GPU or disk resources (~450 GB for all checkpoints under `models/`) are unavailable, use the tiered fallback:
+**4. Model accuracy & perplexity GPU replay** — our paper results were collected on NVIDIA A800 80 GB GPUs, and a GPU is recommended for reproducing the LLM accuracy and perplexity evaluation (`PyTorch 2.5.1` with CUDA 12.4 + `pip install -r requirements-gpu.txt`). If full multi-GPU or disk resources (~450 GB for all checkpoints under `models/`) are unavailable, use the tiered fallback:
 - **CPU-only (no GPU, included in `run_quick.sh`)**: `bash scripts/run_accuracy.sh` verifies the 45-cell reference manifest and prints the exact replay plan.
 - **Single-GPU spot-check (~15 GB disk)**: replay Llama 2 7B only (`bash scripts/run_accuracy.sh run llama --task wikitext2 --gpus 0`).
 - **Full replay (~450 GB disk, 1–4× 80 GB GPUs; OPT supports 1–3 GPUs in waves)**:
