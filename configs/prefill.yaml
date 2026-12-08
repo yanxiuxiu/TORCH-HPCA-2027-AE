@@ -841,8 +841,8 @@ plot:
   - Calibri
   - Carlito
   - Liberation Sans
-  fig13_preview_dpi: 144
-  fig15_preview_dpi: 125
+  overall_performance_preview_dpi: 144
+  execution_time_preview_dpi: 125
 verification:
   trace_attribution_rounding_ms: 0.0001
   absolute_tolerance_ms: 1.1e-06

@@ -13,13 +13,13 @@ from pypdf import PdfReader,PdfWriter
 from plot_support import configure_font, ghostscript
 
 ROOT=Path(__file__).resolve().parents[2]
-parser=argparse.ArgumentParser(description='Replot the stable archived Fig.17 or Fig.18')
-parser.add_argument('figure', choices=('17','18'))
+parser=argparse.ArgumentParser(description='Replot the archived thermal fluctuations or cooling sensitivity figure')
+parser.add_argument('figure', choices=('fluctuations','cooling'))
 parser.add_argument('--output',type=Path)
 parser.add_argument('--font-dir',type=Path,help='Optional directory containing calibri.ttf and calibrib.ttf')
 args=parser.parse_args()
-D=ROOT/'data'/'reference'/'thermal'/f'fig{args.figure}'
-O=(args.output or ROOT/'outputs'/'thermal'/f'fig{args.figure}').resolve()
+D=ROOT/'data'/'reference'/'thermal'/args.figure
+O=(args.output or ROOT/'outputs'/'thermal'/args.figure).resolve()
 O.mkdir(parents=True,exist_ok=True)
 GS=ghostscript()
 font=configure_font(fm,args.font_dir)
@@ -30,7 +30,7 @@ groups=[(t,m,b) for t in T for m,b in W]
 PAPER_BATCH={256:16,512:128}
 def batch_label(b):return PAPER_BATCH[b]
 red='#d62828';blue='#cfe3f3'
-if args.figure=='17':
+if args.figure=='fluctuations':
  A={(r['panel'],r['tile'],r['model'],r['batch'],r['layout']):r for r in json.loads((D/'bars.json').read_text())}
  assert len(A)==64
 else:
@@ -61,7 +61,7 @@ def save(fig,name):
  subprocess.run([GS,'-q','-dBATCH','-dNOPAUSE','-dUseCropBox','-sDEVICE=png16m','-dTextAlphaBits=4','-dGraphicsAlphaBits=4','-r126',f'-sOutputFile={png}',str(pdf)],check=True)
  raw.unlink()
 
-if args.figure=='17':
+if args.figure=='fluctuations':
  fig,axes,txt,line,box=make(855.93,703.236)
  names=['Homogeneous','Hetero 3×3','Hetero 2×3','Hetero 2×2'];colors=['#bc4c49','#f99741','#ffd640','#4f81bd']
  for x,c,n in zip([119,338,516,695],colors,names):
@@ -179,5 +179,5 @@ for r,t in enumerate(T):
     xt=x+207*(k+margin_x)/(3+2*margin_x);txt(xt,49,'Homo.' if k==0 else 'Hete.',24 if fit==1 else 20.5)
     if k:txt(xt,26.5,('3×3','2×3','2×2')[k-1],30)
 save(fig,'exp_cooling_sensitivity_ae')
-with (O/'Fig18_axes.csv').open('w',newline='') as f:
+with (O/'cooling_axes.csv').open('w',newline='') as f:
  w=csv.writer(f);w.writerow(('tile','model','batch','min_K','max_K','ticks_K'));w.writerows(limits)

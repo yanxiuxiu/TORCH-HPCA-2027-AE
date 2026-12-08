@@ -1,4 +1,4 @@
-fig17_fig18:
+thermal:
   mesh: 256
   chip_layers: 6
   tiles: [256, 512]

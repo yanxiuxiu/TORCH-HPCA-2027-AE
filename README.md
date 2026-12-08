@@ -36,7 +36,7 @@ python3 -m pip install -r requirements.txt
 bash scripts/run_quick.sh
 ```
 
-`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `power_breakdown`, `prefill --full` (60 baseline + 12 TORCH cases), `memory` (Table III analytical check), `accuracy` (Table V reference summary + dry-run plan), redraws Fig. 17–18 from `data/reference/`, runs `src/thermal/verify.py`, and derives the Fig. 14 ablation figure (`ablation`) from the upstream outputs.
+`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `power_breakdown`, `prefill --full` (60 baseline + 12 TORCH cases), `memory` (HBM analytical check), `accuracy` (model accuracy reference summary + dry-run plan), redraws the thermal fluctuations and cooling sensitivity figures from `data/reference/`, runs `src/thermal/verify.py`, and derives the ablation study figure (`ablation`) from the upstream outputs.
 
 **2. Table III ns-3 & Ramulator replay (optional)** — requires `build-essential cmake git python3-dev`:
 
@@ -46,7 +46,7 @@ NS3_ROOT=outputs/deps/ns-3.47 bash scripts/run_communication.sh          # 9 Tab
 bash scripts/run_memory.sh --full --ramulator-root outputs/deps/ramulator2 --ns3-root outputs/deps/ns-3.47
 ```
 
-**3. Thermal physics replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`pip install mkl`, Fig. 17–18 only):
+**3. Thermal physics replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`pip install mkl`, thermal fluctuations & cooling sensitivity only):
 
 ```bash
 bash scripts/run_thermal_sample.sh
@@ -56,8 +56,8 @@ Single-case examples:
 
 ```bash
 bash scripts/run_prefill.sh --full
-python3 src/thermal/replay.py 17 --tile 512 --model OPT175B --batch 16 --layout hom --map
-python3 src/thermal/replay.py 18 --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
+python3 src/thermal/replay.py fluctuations --tile 512 --model OPT175B --batch 16 --layout hom --map
+python3 src/thermal/replay.py cooling --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
 ```
 
 **4. Table V GPU accuracy replay** — our paper results were collected on NVIDIA A800 80 GB GPUs, and a GPU is recommended for reproducing Table V (`PyTorch 2.5.1` with CUDA 12.4 + `pip install -r requirements-gpu.txt`). If full multi-GPU or disk resources (~450 GB for all checkpoints under `models/`) are unavailable, use the tiered fallback:

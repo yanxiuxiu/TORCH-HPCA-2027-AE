@@ -11,8 +11,8 @@ PYTHON="${PYTHON}" bash scripts/run_power_breakdown.sh
 PYTHON="${PYTHON}" bash scripts/run_prefill.sh --full
 PYTHON="${PYTHON}" bash scripts/run_memory.sh
 PYTHON="${PYTHON}" bash scripts/run_accuracy.sh
-"${PYTHON}" src/thermal/plot_fig17_fig18.py 17
-"${PYTHON}" src/thermal/plot_fig17_fig18.py 18
+"${PYTHON}" src/thermal/plot_thermal.py fluctuations
+"${PYTHON}" src/thermal/plot_thermal.py cooling
 "${PYTHON}" src/thermal/verify.py
 PYTHON="${PYTHON}" bash scripts/run_ablation.sh
 echo "All quick reproduction and verification checks PASSED."

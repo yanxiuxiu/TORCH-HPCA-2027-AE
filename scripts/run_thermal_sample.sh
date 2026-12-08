@@ -12,6 +12,6 @@ export MKL_NUM_THREADS="${MKL_NUM_THREADS:-${JOBS}}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-${JOBS}}"
 export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-${JOBS}}"
 
-"${PYTHON}" src/thermal/replay.py 17 --tile 512 --model OPT175B --batch 16 --layout hom --map
-"${PYTHON}" src/thermal/replay.py 17 --tile 512 --model OPT175B --batch 16 --layout 2x2 --map
-"${PYTHON}" src/thermal/replay.py 18 --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
+"${PYTHON}" src/thermal/replay.py fluctuations --tile 512 --model OPT175B --batch 16 --layout hom --map
+"${PYTHON}" src/thermal/replay.py fluctuations --tile 512 --model OPT175B --batch 16 --layout 2x2 --map
+"${PYTHON}" src/thermal/replay.py cooling --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2

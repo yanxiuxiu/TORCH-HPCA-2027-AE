@@ -7,7 +7,7 @@ help:
 	@echo "TORCH HPCA 2027 Artifact Evaluation targets:"
 	@echo "  make quick              - Run scripts/run_quick.sh (all lightweight experiments + verification)"
 	@echo "  make redraw             - Run scripts/redraw_all.sh (redraw all figures from data/reference/)"
-	@echo "  make power-breakdown    - Run scripts/run_power_breakdown.sh (Table IV + Fig.12 power breakdown)"
+	@echo "  make power-breakdown    - Run scripts/run_power_breakdown.sh (architecture area & tile power breakdown)"
 	@echo "  make prefill            - Run scripts/run_prefill.sh (fast redraw & verify)"
 	@echo "  make prefill-full       - Run scripts/run_prefill.sh --full (recompute 60 baseline + 12 TORCH cases)"
 	@echo "  make table3-deps        - Fetch and build ns-3.47 core + Ramulator 2.1.0 into outputs/deps/"
@@ -17,8 +17,8 @@ help:
 	@echo "  make memory-full        - Run Table III full Ramulator + ns-3 HBM validation (uses outputs/deps/ by default)"
 	@echo "  make accuracy           - Run scripts/run_accuracy.sh (Table V reference summary + dry-run plan)"
 	@echo "  make solver             - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
-	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (sample Fig.17/18 cases)"
-	@echo "  make ablation           - Run scripts/run_ablation.sh (derive Fig.14 ablation from upstream outputs)"
+	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (sample thermal fluctuation & cooling cases)"
+	@echo "  make ablation           - Run scripts/run_ablation.sh (derive ablation study from upstream outputs)"
 	@echo "  make clean              - Clean solver build artifacts and outputs/"
 
 quick:
@@ -61,8 +61,8 @@ accuracy:
 	PYTHON=$(PYTHON) bash scripts/run_accuracy.sh
 
 thermal-redraw:
-	$(PYTHON) src/thermal/plot_fig17_fig18.py 17
-	$(PYTHON) src/thermal/plot_fig17_fig18.py 18
+	$(PYTHON) src/thermal/plot_thermal.py fluctuations
+	$(PYTHON) src/thermal/plot_thermal.py cooling
 
 thermal-verify:
 	$(PYTHON) src/thermal/verify.py

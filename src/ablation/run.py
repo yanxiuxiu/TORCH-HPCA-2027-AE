@@ -359,7 +359,7 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--baseline-csv", type=Path)
     parser.add_argument("--torch-csv", type=Path)
-    parser.add_argument("--thermal-bars", type=Path, default=ROOT / "data/reference/thermal/fig17/bars.json")
+    parser.add_argument("--thermal-bars", type=Path, default=ROOT / "data/reference/thermal/fluctuations/bars.json")
     parser.add_argument("--table4-json", type=Path, default=ROOT / "outputs/power_breakdown/table4_summary.json")
     parser.add_argument("--reference", type=Path, default=DEFAULT_REF)
     parser.add_argument("--no-verify", action="store_true")
@@ -390,7 +390,7 @@ def main():
     if not args.no_verify and args.reference.is_file():
         verify_against_reference(rows, args.reference, cfg["verification"])
     plot_ablation(rows, cfg, out_dir, args.font_dir)
-    print(f"Generated Fig.14 ablation figure and data in {out_dir.relative_to(ROOT)}.", flush=True)
+    print(f"Generated ablation study figure and data in {out_dir.relative_to(ROOT)}.", flush=True)
 
 
 if __name__ == "__main__":

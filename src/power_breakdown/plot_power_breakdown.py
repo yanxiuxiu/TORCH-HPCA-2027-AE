@@ -33,7 +33,7 @@ COLORS = {
 
 
 def calibri_fonts():
-    override = os.environ.get("FIG12_FONT_DIR")
+    override = os.environ.get("POWER_BREAKDOWN_FONT_DIR")
     windows = os.environ.get("WINDIR")
     calibri_dirs = []
     if override:
@@ -60,7 +60,7 @@ def calibri_fonts():
     bold = mpl_fonts / "DejaVuSans-Bold.ttf"
     if regular.is_file() and bold.is_file():
         return regular, bold
-    raise FileNotFoundError("Install fonts-crosextra-carlito or set FIG12_FONT_DIR to a directory containing calibri.ttf and calibrib.ttf.")
+    raise FileNotFoundError("Install fonts-crosextra-carlito or set POWER_BREAKDOWN_FONT_DIR to a directory containing calibri.ttf and calibrib.ttf.")
 
 
 def point(cx, cy, radius, angle):

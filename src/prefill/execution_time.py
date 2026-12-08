@@ -321,7 +321,7 @@ def save(fig, out, filename):
     fig.canvas.draw()
     bbox = fig.get_tightbbox(fig.canvas.get_renderer()).padded(EXPORT_PADDING_INCH)
     fig.savefig(out / (filename + ".pdf"), bbox_inches=bbox, pad_inches=0, facecolor="white")
-    fig.savefig(out / (filename + ".png"), dpi=config()["plot"]["fig15_preview_dpi"], bbox_inches=bbox, pad_inches=0, facecolor="white")
+    fig.savefig(out / (filename + ".png"), dpi=config()["plot"]["execution_time_preview_dpi"], bbox_inches=bbox, pad_inches=0, facecolor="white")
     plt.close(fig)
 
 

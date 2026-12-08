@@ -15,7 +15,7 @@ REFERENCE = ROOT / "data" / "reference" / MODULE / "architecture_breakdown.xlsx"
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Reproduce the TORCH Fig. 12 tile power breakdown.")
+    parser = argparse.ArgumentParser(description="Reproduce the TORCH tile power breakdown.")
     parser.add_argument("--config", type=Path, default=ROOT / "configs" / f"{MODULE}.yaml")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "outputs" / MODULE)
     verification = parser.add_mutually_exclusive_group()
@@ -40,9 +40,9 @@ def main():
     if not args.no_verify:
         verify_against(args.reference, workbook)
     if not args.table_only:
-        from plot_fig12 import plot
+        from plot_power_breakdown import plot
 
-        plot(data, args.out_dir / "fig12_power_breakdown")
+        plot(data, args.out_dir / "power_breakdown")
     print(json.dumps(data, indent=2))
     print(f"Total tile power: {sum(data['Overall'].values()):.4f} W")
 

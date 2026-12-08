@@ -260,14 +260,14 @@ def locate_upper(page, doc):
             if rect.height < .52 * page.rect.height and rect.y1 > page.rect.height - .01:
                 wrappers.append((xr, rect))
     if len(wrappers) != 1 or doc.xref_stream(wrappers[0][0]) != b"/fullpage Do":
-        raise ValueError("The Fig.13 template upper vector Form was not found")
+        raise ValueError("The overall performance template upper vector Form was not found")
     return wrappers[0]
 
 
 def refresh(template, records, font_dir, out):
     with pymupdf.open(template) as doc:
         if len(doc) != 1:
-            raise ValueError("Use the paper's standalone Fig.13 PDF")
+            raise ValueError("Use the paper's standalone overall performance PDF")
         page = doc[0]
         wrapper, refbox = locate_upper(page, doc)
         bounds = pymupdf.Rect(0, 0, refbox.width, refbox.height)
@@ -295,7 +295,7 @@ def refresh(template, records, font_dir, out):
         assert text.count("B=16") == text.count("B=128") == 6
         assert text.count("(a)") == text.count("(b)") == 1
         assert text.count("Time within layer (ms)") == 1
-        page.get_pixmap(dpi=config()["plot"]["fig13_preview_dpi"]).save(out / (STEM + ".png"))
+        page.get_pixmap(dpi=config()["plot"]["overall_performance_preview_dpi"]).save(out / (STEM + ".png"))
         points = [page.rect.width, page.rect.height]
     return dict(page_points=points, lower_raster_matches=True,
                 has_embedded_raster=False, annotated_torch_speedup_count=sum(labels.values()))

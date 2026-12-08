@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 INPUT_DIR = ROOT / "data/inputs/thermal"
 REF_DIR = ROOT / "data/reference/thermal"
-_CFG = yaml.safe_load((ROOT / "configs/thermal.yaml").read_text(encoding="utf-8"))["fig17_fig18"]
+_CFG = yaml.safe_load((ROOT / "configs/thermal.yaml").read_text(encoding="utf-8"))["thermal"]
 MESH = int(_CFG["mesh"])
 CHIP_LAYERS = int(_CFG["chip_layers"])
 TILES = tuple(int(t) for t in _CFG["tiles"])
@@ -31,8 +31,8 @@ FACTORS = tuple(float(f) for f in _CFG["factors"])
 
 
 def archived(figure):
-    name = "bars" if figure == 17 else "points"
-    path = REF_DIR / f"fig{figure}/{name}.json"
+    name = "bars" if figure == "fluctuations" else "points"
+    path = REF_DIR / f"{figure}/{name}.json"
     return json.loads(path.read_text())
 
 
@@ -115,18 +115,18 @@ def projection(exporter,tile,layout,panel,args,points):
 
 def run(args):
     tile, layout, model, batch = args.tile, args.layout, args.model, PAPER_TO_TRACE[args.batch]
-    if args.map and not (args.figure==17 and tile==512 and model=="OPT175B" and args.batch==16
+    if args.map and not (args.figure=="fluctuations" and tile==512 and model=="OPT175B" and args.batch==16
                          and layout in ("hom","2x2") and args.panel=="b"):
-        raise ValueError("--map is available for the two Fig.17(c)(d) cases")
-    if args.figure==17 and args.factor!=1:
-        raise ValueError("Only Fig.18 has a cooling-resistance sweep")
-    if args.figure==18 and args.panel!="b":
-        raise ValueError("Fig.18 derives from the fixed-aggregate (b) cases")
+        raise ValueError("--map is available for the two thermal fluctuation heatmap cases")
+    if args.figure=="fluctuations" and args.factor!=1:
+        raise ValueError("Only cooling sensitivity has a cooling-resistance sweep")
+    if args.figure=="cooling" and args.panel!="b":
+        raise ValueError("Cooling sensitivity derives from the fixed-aggregate (b) cases")
     transient.TIMING_DIR=args.trace_dir
-    bars,points=archived(17),archived(18)
-    rows=bars if args.figure==17 else points
+    bars,points=archived("fluctuations"),archived("cooling")
+    rows=bars if args.figure=="fluctuations" else points
     ref=next(r for r in rows if (r["tile"],r["layout"],r["model"],r["batch"])==(tile,layout,model,batch)
-             and (r["panel"]==args.panel if args.figure==17 else r["factor"]==args.factor))
+             and (r["panel"]==args.panel if args.figure=="fluctuations" else r["factor"]==args.factor))
     panel = "a" if args.panel == "a" and layout in ("3x3","2x3") else "b"
     changed = panel == "b" and layout in ("3x3","2x3")
     exporter=args.exporter.resolve(strict=True)
@@ -158,7 +158,7 @@ def run(args):
     if args.map:
         start=4*MESH**2
         grid=np.concatenate([np.ptp(Z[i:i+256]@W,axis=1) for i in range(start,start+MESH**2,256)])
-        with np.load(REF_DIR / f"fig17/map_{layout}.npz") as reference_map:
+        with np.load(REF_DIR / f"fluctuations/map_{layout}.npz") as reference_map:
             np.testing.assert_allclose(grid.reshape(MESH,MESH),reference_map["grid"],rtol=0,atol=.003)
         np.savez_compressed(out/f"map_{layout}.npz",grid=grid.reshape(MESH,MESH),roi=cells-start,idx=cell-start)
     name=f"{args.panel}_{tile}_{layout}_{model}_B{args.batch}_{args.factor:g}R"
@@ -170,7 +170,7 @@ def run(args):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("figure",type=int,choices=(17,18))
+    p.add_argument("figure",choices=("fluctuations","cooling"))
     p.add_argument("--tile",type=int,choices=TILES,default=512)
     p.add_argument("--layout",choices=LAYOUTS,default="hom")
     p.add_argument("--model",choices=MODELS,default="OPT175B")
@@ -184,7 +184,7 @@ def main():
     p.add_argument("--output",type=Path)
     args=p.parse_args()
     if args.output is None:
-        args.output=ROOT/f"outputs/thermal/fig{args.figure}/simulation"
+        args.output=ROOT/f"outputs/thermal/{args.figure}/simulation"
     args.case_dir=args.case_dir.resolve()
     args.trace_dir=args.trace_dir.resolve()
     if not (args.case_dir/f"{args.tile}_{args.layout}/inputs/wafer_stack.lcf").is_file() or not list(args.trace_dir.glob("*.csv.gz")):
