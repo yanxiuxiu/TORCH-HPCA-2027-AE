@@ -1,374 +1,323 @@
 from settings import config, select_font
 import csv
-import json
-import gzip
 import math
+import json
+import sys
+from collections import Counter
 from pathlib import Path
-import matplotlib
-matplotlib.use("Agg")
+from statistics import mean
+
+import matplotlib as mpl
+mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
-from matplotlib.patches import Patch, FancyArrowPatch
-from matplotlib.path import Path as MplPath
-from matplotlib.ticker import FormatStrFormatter, MultipleLocator
-from matplotlib.transforms import ScaledTranslation
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch, Rectangle
+from matplotlib.ticker import FormatStrFormatter
+import numpy as np
+import pymupdf
 
-HERE = Path(__file__).resolve().parent
-DOMAINS = [
-    "Optical", "Electrical", "Vector", "Mesh-Optical", "Mesh-Electrical",
-    "HBM-Weight", "HBM-KV",
-]
-LABELS = [
-    "Opt. GEMM", "Elec. GEMM", "Elec. nonlinear",
-    "Comm: Opt. GEMM", "Comm: Elec. GEMM",
-    "HBM weight read", "HBM KV write",
-]
-COLORS = ["#2868BB", "#EDBE38", "#CB5E9D", "#4CBEBB", "#267A82", "#6BBB82", "#EB974E"]
-ROW_PITCH = 1.4
-RESOURCE_Y = [index * ROW_PITCH for index in range(7)]
-RESOURCE_HEIGHT = 1.15
-OVERALL_Y = 7 * ROW_PITCH
-OVERALL_HEIGHT = RESOURCE_HEIGHT
-TEXT_SIZE = 32.0
-TITLE_SIZE = 34.0
-SUMMARY_TEXT_SIZE = 34.0
-SUMMARY_TITLE_SIZE = 36.0
-FIGURE_SIZE = (20.7, 6.7)
-COLUMN_WIDTHS = (6.5, 9.1)
-EXPORT_PADDING_INCH = 0.04
-FRAME_LINEWIDTH = 1.8
-ARROW_LINEWIDTH = 3.0
-ARROW_HEAD_SCALE = 11.0
-
-ARROW_STYLE = "-|>,head_length=0.5,head_width=0.14"
-
-def priority_breakdown(payload, case):
-
-    spans = [
-        (payload["domains"][e[0]], float(e[3]), float(e[4]))
-        for e in case["events"] if e[4] > e[3]
-    ]
-    assert all(domain in DOMAINS for domain, _, _ in spans)
-    points = sorted({0.0, *[time for _, start, end in spans for time in (start, end)]})
-    totals = dict.fromkeys(DOMAINS + ["Idle"], 0.0)
-    for start, end in zip(points, points[1:]):
-        middle = (start + end) / 2.0
-        active = {domain for domain, a, b in spans if a <= middle < b}
-        chosen = next((domain for domain in DOMAINS if domain in active), "Idle")
-        totals[chosen] += end - start
-    assert abs(sum(totals.values()) - points[-1]) < 1e-9
-    assert abs(points[-1] - case["latency_ms"]) < 2e-6
-    assert totals["Idle"] < 1e-9, "New idle time must be represented explicitly."
-    return {domain: totals[domain] for domain in DOMAINS}
+MODELS = {
+    "GPT3_76B": "GPT-3 76B",
+    "GPT3_175B": "OPT 175B",
+    "Deepseek_V2_236B": "Deepseek V2 236B",
+}
+TORCH_MODELS = dict(zip(("GPT76B", "GPT175B", "DS_MHA40"), MODELS))
+SYSTEMS = {
+    "dgx_h100_2x8": "DGX H100",
+    "dgx_b200_1x8": "DGX B200",
+    "wafer_b200_8": "2.5D B200",
+    "wafer_lightening_16": "2.5D LT16",
+    "dgx_b200_4tb": "B200 4TBps",
+    "overlap_trace": "TORCH",
+}
+DATASETS = {"code": "Code", "conv": "Conv"}
+PARTS = (
+    ("electrical_gemm_ms", "Electrical GEMM", "#71bbd4"),
+    ("electrical_nonlinear_ms", "Electrical nonlinear", "#357798"),
+    ("optical_gemm_ms", "Optical GEMM", "#85beab"),
+    ("comm_exposed_ms", "Comm. (exposed)", "#f5ae70"),
+    ("hbm_exposed_ms", "Memory (exposed)", "#e7cc6b"),
+)
+FIELDS = tuple(p[0] for p in PARTS)
+SPEED_COLOR = "#c00000"
+LATENCY_BASELINE = "dgx_h100_2x8"
+TORCH = "overlap_trace"
+LT16 = "wafer_lightening_16"
+STEM = "overall_performance_ae"
 
 
-def reduction_arrow(ax, comparison, y, xmax, overall=False):
-
-    y_arrow = y + ROW_PITCH / 2
-    before, after = comparison["naive_ms"], comparison["torch_ms"]
-    color = "#28604E"
-    ax.annotate("", xy=(after, y_arrow), xytext=(before, y_arrow),
-                arrowprops={"arrowstyle": ARROW_STYLE, "color": color, "linewidth": ARROW_LINEWIDTH,
-                            "shrinkA": 0, "shrinkB": 0, "mutation_scale": ARROW_HEAD_SCALE},
-                zorder=5)
-    ax.plot([before, before], [y_arrow - 0.075, y_arrow + 0.075],
-            color=color, linewidth=2.2, zorder=5)
-    between_pt = (before-after) / xmax * ax.get_position().width * ax.figure.get_figwidth() * 72
-    offset_pt = max(1.5, text_width_pt(ax, f"{after:.1f}")+12-between_pt)
-    ax.text(before, y,
-            f"\u2212{comparison['reduction_percent']:.1f}%", color=color,
-            va="center", ha="left", fontsize=TEXT_SIZE, fontweight="bold", zorder=5,
-            transform=ax.transData + ScaledTranslation(offset_pt / 72, 0, ax.figure.dpi_scale_trans))
+def check_close(actual, expected, label):
+    if not math.isclose(actual, expected, rel_tol=1e-10, abs_tol=1.1e-6):
+        raise ValueError(f"{label}: {actual:.12g} != {expected:.12g}")
 
 
-def prepare_exposed(data):
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8-sig") as handle:
+        return list(csv.DictReader(handle))
 
-    for values in data["panels"]:
-        regions = {}
-        for domain in DOMAINS:
-            total = values["resource_service_ms"][domain]
-            exposed = values["overall_attribution_ms"][domain]
 
-            assert 0 <= exposed <= total + 5e-6, (domain, exposed, total)
-            start = max(0.0, total - exposed)
-            regions[domain] = {"start_ms": start, "end_ms": total,
-                               "width_ms": total - start, "attributed_ms": exposed}
-        values["exposed_regions"] = regions
+def write_csv(path, records):
+    with path.open("w", newline="", encoding="utf-8-sig") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(records[0]))
+        writer.writeheader()
+        writer.writerows(records)
 
-    exposed_reductions = []
-    for row in sorted({p["row"] for p in data["panels"]}):
-        naive, torch = [p for p in data["panels"] if p["row"] == row]
-        domain = "Mesh-Optical"
 
-        if any(r["row"] == row and r["domain"] == domain for r in data["reductions"]):
+def case_key(row):
+    return row["model"], row["dataset"], int(row["batch_size"]), row["system"]
+
+
+def lt16_parts(baseline):
+
+    sys.dont_write_bytecode = True
+    from hpca27.generate_baseline_traces import BAR_FIELDS, build_case, load_systems
+
+    systems = load_systems()
+    plan_csv = config()["baseline"]["plans"]
+    if len(plan_csv) != 60 or {case_key(r) for r in plan_csv} != set(baseline):
+        raise ValueError("Baseline configurations and exported rows differ")
+    split = {}
+    for plan in plan_csv:
+        key = case_key(plan)
+        if key[-1] != LT16:
             continue
-        before = naive["overall_attribution_ms"][domain]
-        after = torch["overall_attribution_ms"][domain]
-        if before - after > max(5e-6, before * 1e-9):
-            exposed_reductions.append({
-                "row": row, "display_model": naive["display_model"], "domain": domain,
-                "naive_exposed_ms": before, "torch_exposed_ms": after,
-                "reduction_percent": 100 * (before - after) / before,
-                "naive_region_start_ms": naive["exposed_regions"][domain]["start_ms"],
-                "torch_region_start_ms": torch["exposed_regions"][domain]["start_ms"],
-                "label_anchor_ms": max(naive["resource_service_ms"][domain],
-                                       torch["resource_service_ms"][domain]),
-            })
-    data["exposed_reductions"] = exposed_reductions
-    data["exposed_rule"] = (
-        "Hatch every Overall stack segment and an equal-duration right-aligned region of its "
-        "resource bar. Exposed means existing optical-first priority attribution, not an "
-        "independent causal bottleneck measurement. Right alignment is a visual convention, "
-        "not the actual chronological location. Only <=5e-6 ms endpoint-rounding excess is clipped."
-    )
-    data["reduction_rule"] = (
-        "On TORCH, use a total-duration reduction arrow first. If the optical-operator mesh "
-        "has no total-duration reduction, show its exposed-duration reduction instead. "
-        "Each percentage uses the corresponding Naive duration as denominator."
-    )
+        schedule, _, bar, exposure, _, allocation, meta = build_case(plan, systems, config()["baseline"]["collective_chunks"])
+        packed = baseline[key]
+        check_close(meta["trace_total_ms"], float(packed["ttft_ms"]), key)
+        for field in BAR_FIELDS:
+            check_close(bar[field], float(packed[field]), (key, field))
+
+        if int(plan["pp"]) != 1 or any(allocation.values()):
+            raise ValueError(f"{key} cannot be split with the PP=1 mapping")
+        segments = dict(
+            electrical_gemm_ms=exposure["electrical"] / 1e6,
+            electrical_nonlinear_ms=exposure["vector"] / 1e6,
+            optical_gemm_ms=bar["compute_optical_ms"],
+            comm_exposed_ms=bar["comm_exposed_ms"] + exposure["transfer"] / 1e6,
+            hbm_exposed_ms=bar["hbm_exposed_ms"],
+        )
+        check_close(sum(segments.values()), schedule.cursor / 1e6, key)
+        split[key] = segments | {"die_transfer_exposed_ms": exposure["transfer"] / 1e6}
+    if len(split) != 12:
+        raise ValueError("Expected 12 LT16 traces")
+    return split
 
 
-def hatch_bar(ax, y, left, width, height):
-    if width > 1e-10:
-        ax.barh(y, width, left=left, height=height, facecolor="none",
-                edgecolor="#172B42", hatch="///", linewidth=0,
-                alpha=0.62, zorder=3.5)
+def compare(old_path, baseline_path, torch_path):
+    old = {case_key(r): r for r in read_csv(old_path)}
+    baseline = {case_key(r): r for r in read_csv(baseline_path)}
+    torch = {}
+    for row in read_csv(torch_path):
+        key = (TORCH_MODELS[row["model"]], {"Code": "code", "Conversation": "conv"}[row["dataset"]],
+               int(row["batch"]), TORCH)
+        torch[key] = row
+    expected = {(m, d, b, s) for m in MODELS for d in DATASETS for b in (16, 128) for s in SYSTEMS}
+    if set(old) != expected or len(baseline) != 60 or len(torch) != 12 or (set(baseline) | set(torch)) != expected:
+        raise ValueError("Expected the same 72 cases in the old and new data")
+    lt16 = lt16_parts(baseline)
+    records = []
+    for model in MODELS:
+        for dataset in DATASETS:
+            for batch in (16, 128):
+                group = model, dataset, batch
+                old_h100 = float(old[group + (LATENCY_BASELINE,)]["ttft_ms"])
+                new_h100 = float(baseline[group + (LATENCY_BASELINE,)]["ttft_ms"])
+                for system in SYSTEMS:
+                    key = group + (system,)
+                    prev, nxt = old[key], (torch if system == TORCH else baseline)[key]
+                    old_ttft = float(prev["ttft_ms"])
+                    old_parts = {field: float(prev[field]) for field in FIELDS}
+                    check_close(sum(old_parts.values()), old_ttft, (key, "old"))
+                    die_transfer = ""
+                    if system == TORCH:
+                        new_ttft = float(nxt["latency_ms"])
+                        new_parts = {field: float(nxt[field]) for field in FIELDS}
+                        source, source_case = torch_path.name, nxt["source_case"]
+                    else:
+                        new_ttft = float(nxt["ttft_ms"])
+                        source, source_case = baseline_path.name, nxt["plan"]
+                        if system == LT16:
+                            new_parts = {field: lt16[key][field] for field in FIELDS}
+                            die_transfer = lt16[key]["die_transfer_exposed_ms"]
+                        else:
+                            lead = ("compute_gpu_linear_ms", "compute_gpu_nonlinear_ms", "compute_optical_ms")
+                            new_parts = {field: float(nxt[name]) for field, name in zip(FIELDS, lead + FIELDS[3:])}
+                            check_close(float(nxt["compute_electronic_exposed_ms"]), 0, key)
+                    check_close(sum(new_parts.values()), new_ttft, (key, "new"))
+                    if not all(v >= 0 for v in new_parts.values()):
+                        raise ValueError(f"Negative new bar segment in {key}")
+                    old_total, new_total = old_ttft / old_h100, new_ttft / new_h100
+                    records.append(dict(
+                        model=MODELS[model], dataset=DATASETS[dataset], batch=batch, system=SYSTEMS[system], system_id=system,
+                        old_ttft_ms=old_ttft, new_ttft_ms=new_ttft, ttft_change_pct=100 * (new_ttft / old_ttft - 1),
+                        old_normalized_ttft=old_total, new_normalized_ttft=new_total,
+                        normalized_ttft_change_pct=100 * (new_total / old_total - 1),
+                        old_speedup_vs_h100=1 / old_total, new_speedup_vs_h100=1 / new_total,
+                        **{"old_" + k: v for k, v in old_parts.items()}, **{"new_" + k: v for k, v in new_parts.items()},
+                        new_lt16_die_transfer_in_comm_ms=die_transfer, new_source=source, new_source_case=source_case,
+                    ))
+    return records
 
 
-def text_width_pt(ax, text, fontsize=TEXT_SIZE):
+def chart(records, width, height, font_dir, target):
+    family = select_font(font_dir)
+    mpl.rcParams.update({
+        "font.family": family, "font.weight": "bold", "font.size": 30,
+        "axes.labelweight": "bold", "axes.linewidth": 2.5, "pdf.fonttype": 42,
+        "savefig.facecolor": "white",
+    })
 
-    renderer = ax.figure.canvas.get_renderer()
-    prop = font_manager.FontProperties(family=plt.rcParams["font.family"], weight="bold", size=fontsize)
-    width, _, _ = renderer.get_text_width_height_descent(text, prop, ismath=False)
-    return width * 72 / ax.figure.dpi
-
-
-def exposed_arrow(ax, comparison, y, xmax):
-
-    start = comparison["naive_region_start_ms"]
-    end = comparison["torch_region_start_ms"]
-    y_arrow = y + ROW_PITCH / 2
-    color = "#7D3E84"
-    ax.annotate("", xy=(end, y_arrow), xytext=(start, y_arrow),
-                arrowprops={"arrowstyle": ARROW_STYLE, "color": color, "linewidth": ARROW_LINEWIDTH,
-                            "shrinkA": 0, "shrinkB": 0, "mutation_scale": ARROW_HEAD_SCALE}, zorder=5)
-    ax.plot([start, start], [y_arrow - 0.065, y_arrow + 0.065],
-            color=color, linewidth=2.2, zorder=5)
-    ax.plot([end, end], [y + RESOURCE_HEIGHT / 2, y_arrow],
-            color=color, linewidth=2.0, zorder=5)
-
-    total_label = f"{comparison['label_anchor_ms']:.1f}"
-    offset_pt = 4 + text_width_pt(ax, total_label) + 9
-    ax.text(comparison["label_anchor_ms"], y,
-            f"Exposed \u2212{comparison['reduction_percent']:.1f}%", color=color,
-            va="center", ha="left", fontsize=TEXT_SIZE, fontweight="bold", zorder=5,
-            transform=ax.transData + ScaledTranslation(offset_pt / 72, 0, ax.figure.dpi_scale_trans))
-
-
-def panel(ax, data, letter, reductions, exposed_reductions=None):
-    xmax = data["xmax_ms"]
-    service = [data["resource_service_ms"][d] for d in DOMAINS]
-    components = [data["overall_attribution_ms"][d] for d in DOMAINS]
+    left, y_base, plot_w, plot_h = 85.56375, 228.72, 2074, 180
+    fig = plt.figure(figsize=(width / 72, height / 72))
+    ax = fig.add_axes((left / width, y_base / height, plot_w / width, plot_h / height))
+    perf = ax.twinx()
+    ax.set(xlim=(-.5, 82.5), ylim=(0, 1.2), yticks=np.arange(0, 1.21, .2))
+    perf.set(ylim=(0, 6), yticks=np.arange(7))
+    ax.yaxis.set_major_formatter(FormatStrFormatter("%.1f"))
+    ax.set_ylabel("Latency", fontsize=32, labelpad=10)
+    perf.set_ylabel("Speedup", fontsize=32, rotation=270, labelpad=36)
+    ax.tick_params(axis="y", length=0, pad=9, labelsize=30)
+    perf.tick_params(axis="y", length=0, pad=10, labelsize=30)
+    ax.tick_params(axis="x", length=0, pad=5, labelsize=24)
     ax.set_axisbelow(True)
-    ax.xaxis.set_major_locator(MultipleLocator(data["tick_step_ms"] * 2))
-    ax.xaxis.set_major_formatter(FormatStrFormatter("%.1f"))
-    ax.grid(axis="x", color="#E6E9ED", linewidth=0.7)
-    ax.barh(RESOURCE_Y, service, height=RESOURCE_HEIGHT, color=COLORS, zorder=3)
-    exposed_view = exposed_reductions is not None
-    if exposed_view:
-        for y, domain in zip(RESOURCE_Y, DOMAINS):
-            region = data["exposed_regions"][domain]
-            hatch_bar(ax, y, region["start_ms"], region["width_ms"], RESOURCE_HEIGHT)
-    for y, domain, value in zip(RESOURCE_Y, DOMAINS, service):
-        ax.text(value, y, f"{value:.1f}", ha="left", va="center", fontsize=TEXT_SIZE,
-                transform=ax.transData + ScaledTranslation(4 / 72, 0, ax.figure.dpi_scale_trans))
-
-    overall_y = OVERALL_Y
-    ax.axhline(overall_y - ROW_PITCH / 2, color="#C9CED5", linewidth=0.85)
-    ax.axhspan(overall_y - ROW_PITCH / 2, overall_y + 1.1, color="#F3F5F8", zorder=0)
-    left = 0.0
-    for index, (value, color) in enumerate(zip(components, COLORS)):
-        if value > 1e-10:
-            ax.barh(overall_y, value, left=left, height=OVERALL_HEIGHT, color=color,
-                    edgecolor="white", linewidth=0.65, zorder=3)
-            if exposed_view:
-                hatch_bar(ax, overall_y, left, value, OVERALL_HEIGHT)
-            label = f"{value:.1f}"
-            segment_width_pt = value / xmax * ax.get_position().width * ax.figure.get_figwidth() * 72
-            required_hbm_label = (data["row"] == 1 and data["column"] == 1
-                                  and DOMAINS[index] == "HBM-Weight")
-
-            if segment_width_pt >= text_width_pt(ax, label) + 4 or required_hbm_label:
-                text_color = "white" if index in (0, 2, 4) else "#17212B"
-                annotation = ax.text(left + value / 2, overall_y, label,
-                                     color=text_color, ha="center", va="center", fontsize=TEXT_SIZE, zorder=4)
-                if required_hbm_label:
-                    annotation.set_gid("overall-hbm-weight-e")
-        left += value
-    ax.text(left, overall_y, f"{data['overall_latency_ms']:.1f}",
-            va="center", ha="left", fontsize=TEXT_SIZE, fontweight="bold",
-            transform=ax.transData + ScaledTranslation(4 / 72, 0, ax.figure.dpi_scale_trans))
-
-    if data["mode"] == "TORCH":
-        for comparison in reductions:
-            if comparison["row"] != data["row"]:
-                continue
-            overall = comparison["domain"] == "Overall"
-            y = overall_y if overall else RESOURCE_Y[DOMAINS.index(comparison["domain"])]
-            reduction_arrow(ax, comparison, y, xmax, overall)
-        if exposed_view:
-            for comparison in exposed_reductions:
-                if comparison["row"] == data["row"]:
-                    exposed_arrow(ax, comparison, RESOURCE_Y[DOMAINS.index(comparison["domain"])], xmax)
-
-    ax.set_yticks(RESOURCE_Y + [overall_y], LABELS + ["Overall"])
-    ax.get_yticklabels()[-1].set_fontweight("bold")
-    ax.set_ylim(overall_y + 1.3, -2.2)
-    ax.set_xlim(0, xmax)
-    ax.tick_params(axis="y", length=0, labelsize=TEXT_SIZE, pad=9,
-                   labelleft=data["column"] == 0)
-    ax.tick_params(axis="x", labelsize=TEXT_SIZE, length=3, color="#747D88")
-    if data["row"] == 1:
-        ax.set_xlabel("Time (ms)", fontsize=TEXT_SIZE, labelpad=4)
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color("#A5ADB6")
-    if data["column"] == 0:
-
-        renderer = ax.figure.canvas.get_renderer()
-        labels = ax.get_yticklabels()
-        for label in labels:
-            label.set_ha("right")
-            label.set_x(0.0)
-        label_left = min(label.get_window_extent(renderer).x0 for label in labels)
-        letter_x = (label_left - ax.bbox.x0) / ax.bbox.width
-    else:
-        letter_x = -0.68 / (ax.figure.get_figwidth() * ax.get_position().width)
-    panel_letter = ax.text(letter_x, 0.992,
-            f"({letter})",
-            transform=ax.transAxes, ha="left", va="top",
-            fontsize=TITLE_SIZE, fontweight="bold", clip_on=False)
-    panel_letter.set_gid(f"panel-{letter}-label")
-    display_mode = "Naïve" if data["mode"] == "Naive" else data["mode"]
-    ax.text(0.0, 0.992, f"{data['display_model']}  |  {display_mode}",
-            transform=ax.transAxes, ha="left", va="top",
-            fontsize=TITLE_SIZE, fontweight="bold", clip_on=False)
-
-
-
-
-def build(ae_csv, inputs, reference):
-    setup = config()["execution"]
-    with ae_csv.open(newline="", encoding="utf-8-sig") as source:
-        rows = [r for r in csv.DictReader(source)
-                if (int(r["batch"]), r["dataset"]) == (setup["batch"], setup["dataset"])]
-    data = dict(batch_size=setup["batch"], dataset=setup["dataset"],
-                prompt_length=setup["sequence_length"], units="ms", panels=[],
-                previous_torch=[], reductions=[],
-                naive_provenance="Original paper-matched Naive traces; the new prefill model supplies TORCH only.")
-    for panel_row, model in enumerate(setup["models"]):
-        [row] = [r for r in rows if r["model"] == model["id"]]
-        assert row["scope"] == "aggregate_operator_template"
-        input_path = inputs / model["naive_trace"]
-        with gzip.open(input_path, "rt", encoding="utf-8") as source:
-            payload = json.load(source)
-        key = model["naive_case"]
-        case = payload["cases"][key]
-        assert (case["dataset"], case["sequence"], case["method"], case["hbm_aggregate_only"]) == (
-            setup["dataset"], setup["sequence_length"], "m1", False)
-        previous = json.loads((reference / model["original"]).read_text(encoding="utf-8"))
-        assert previous["row"] == panel_row
-        naive = dict(previous, column=0, mode="Naive", source_file=input_path.name, source_case=key,
-                     resource_service_ms={d: case["resource_totals_ms"][d] for d in DOMAINS},
-                     overall_attribution_ms=priority_breakdown(payload, case),
-                     overall_latency_ms=case["latency_ms"])
-        torch = dict(previous, source_file=row["source_file"], source_case=row["source_case"],
-                     resource_service_ms={d: float(row[f"service_{d}_ms"]) for d in DOMAINS},
-                     overall_attribution_ms={d: float(row[f"exposed_{d}_ms"]) for d in DOMAINS},
-                     overall_latency_ms=float(row["latency_ms"]))
-        assert abs(torch["overall_latency_ms"] - float(row["source_latency_ms"])) < 1e-6
-        data["panels"].extend([naive, torch])
-        data["previous_torch"].append(previous)
-        for domain in DOMAINS + ["Overall"]:
-            a, b = (p["overall_latency_ms"] if domain == "Overall" else p["resource_service_ms"][domain]
-                    for p in (naive, torch))
-            if a - b > 1e-5:
-                data["reductions"].append(dict(row=panel_row, domain=domain, naive_ms=a, torch_ms=b,
-                                               reduction_percent=100*(a-b)/a))
-    prepare_exposed(data)
-    return data
-
-
-def write_comparison(data,destination):
-    rows=[]
-    for i,old in enumerate(data["previous_torch"]):
-        naive,new=data["panels"][2*i:2*i+2]
-        for group in ("resource_service_ms","overall_attribution_ms","overall_latency_ms"):
-            for d in DOMAINS if group!="overall_latency_ms" else ["Overall"]:
-                n,a,b=(p[group] if d=="Overall" else p[group][d] for p in (naive,old,new))
-                rows.append([old["display_model"],group,d,n,a,b,b-a,
-                             100*(b-a)/a if a else None,100*(1-a/n) if n else None,
-                             100*(1-b/n) if n else None])
-    with destination.open("w",newline="",encoding="utf-8-sig") as f:
-        writer=csv.writer(f)
-        writer.writerow(("model","metric","category","naive_ms_unchanged","old_torch_ms",
-                         "ae_torch_ms","ae_minus_old_ms","ae_minus_old_pct",
-                         "old_reduction_vs_naive_pct","ae_reduction_vs_naive_pct"))
-        writer.writerows(rows)
-
-
-def save(fig, out, filename):
+    ax.grid(axis="y", color="#d9d9d9", linewidth=.8, linestyle=(0, (6, 4)))
+    for spine in perf.spines.values():
+        spine.set_visible(False)
+    x0, x1 = 883.928497856024, 936.4031966259034
+    y0, y1 = y_base - 163, y_base + plot_h - 2
+    ax.add_patch(Rectangle((x0 / width, y0 / height), (x1 - x0) / width, (y1 - y0) / height,
+                           transform=fig.transFigure, facecolor="#cfe3f3", lw=0, clip_on=False, zorder=.1))
+    ticks, tick_labels, bars, annotations = [], [], [], []
+    system_count = len(SYSTEMS)
+    assert len(records) == 12 * system_count
+    groups = [records[i:i + system_count] for i in range(0, len(records), system_count)]
+    for g, group in enumerate(groups):
+        x = 7 * g + np.arange(system_count)
+        bottom = np.zeros(system_count)
+        h100_ms = group[0]["new_ttft_ms"]
+        for field, _, color in PARTS:
+            heights = np.array([row["new_" + field] / h100_ms for row in group])
+            container = ax.bar(x, heights, bottom=bottom, width=.82,
+                               color=color, edgecolor="black", linewidth=2.2, zorder=3)
+            bars.extend(zip(container.patches, heights))
+            bottom += heights
+        np.testing.assert_allclose(bottom, [row["new_normalized_ttft"] for row in group], atol=1e-9, rtol=0)
+        speed = [r["new_speedup_vs_h100"] for r in group]
+        perf.plot(x, speed, color=SPEED_COLOR, linewidth=3.25, marker="o", markersize=13,
+                  markerfacecolor="white", markeredgewidth=3.25, zorder=4)
+        label_y = min(5.6, max(speed[-1] + .95, 5 * np.max(bottom[1:5]) + .7))
+        annotations.append(perf.annotate(
+            f"{speed[-1]:.2f}x", xy=(x[-1], speed[-1]), xytext=(x[-1] - .55, label_y),
+            ha="right", va="center", color=SPEED_COLOR, fontsize=30, fontweight="bold",
+            arrowprops=dict(arrowstyle="-", color=SPEED_COLOR, linewidth=1.2, shrinkA=1, shrinkB=9), zorder=5))
+        ax.text(7 * g + 2.5, -142 / plot_h, f"B={group[0]['batch']}",
+                transform=ax.get_xaxis_transform(), ha="center", va="center", fontsize=30)
+        ticks.extend(x)
+        tick_labels.extend(SYSTEMS.values())
+    ax.set_xticks(ticks, tick_labels, rotation=90, ha="center", va="top")
+    for i in range(6):
+        ax.text(14 * i + 6, -174 / plot_h, groups[2 * i][0]["dataset"],
+                transform=ax.get_xaxis_transform(), ha="center", va="center", fontsize=30)
+    for i in range(3):
+        ax.text(28 * i + 13, -212 / plot_h, groups[4 * i][0]["model"],
+                transform=ax.get_xaxis_transform(), ha="center", va="center", fontsize=30)
+    for i, x in enumerate([-.5] + [7*g - 1 for g in range(1, 12)] + [82.5]):
+        depth = 228 if i % 4 == 0 else (188 if i % 2 == 0 else 154)
+        ax.plot([x, x], [0, -depth / plot_h], transform=ax.get_xaxis_transform(),
+                color="black", linewidth=2.5, clip_on=False, solid_capstyle="butt")
+    handles = [Patch(facecolor=color, edgecolor="black", linewidth=2, label=label) for _, label, color in PARTS]
+    handles.append(Line2D([], [], color=SPEED_COLOR, linewidth=3.25, marker="o", markersize=13,
+                          markerfacecolor="white", markeredgewidth=3.25, label="Speedup"))
+    ax.legend(handles=handles, ncol=6, loc="lower center", bbox_to_anchor=(.5, 1.003),
+              borderaxespad=0, frameon=False, fontsize=30, handlelength=1.4,
+              handletextpad=.4, columnspacing=1.25)
     fig.canvas.draw()
-    bbox = fig.get_tightbbox(fig.canvas.get_renderer()).padded(EXPORT_PADDING_INCH)
-    fig.savefig(out / (filename + ".pdf"), bbox_inches=bbox, pad_inches=0, facecolor="white")
-    fig.savefig(out / (filename + ".png"), dpi=config()["plot"]["fig13_preview_dpi"], bbox_inches=bbox, pad_inches=0, facecolor="white")
+    renderer = fig.canvas.get_renderer()
+    plot_bbox = perf.get_window_extent(renderer)
+    for tag in annotations:
+        box = plt.Text.get_window_extent(tag, renderer)
+        overflow = box.y1 - (plot_bbox.y1 - 2)
+        if overflow > 0:
+            x, y = perf.transData.transform(tag.get_position())
+            tag.set_position(perf.transData.inverted().transform((x, y-overflow)))
+    fig.canvas.draw()
+    for tag in annotations:
+        box = plt.Text.get_window_extent(tag, renderer)
+        assert plot_bbox.x0 <= box.x0 < box.x1 <= plot_bbox.x1 and box.y1 <= plot_bbox.y1
+        assert not any(box.overlaps(p.get_window_extent(renderer)) for p, v in bars if v > 0), tag.get_text()
+    if len(bars) != 360:
+        raise ValueError("Expected 72 bars with 5 segments per bar")
+    fig.savefig(target, format="pdf")
     plt.close(fig)
 
 
-def render(data, out, font_dir=None):
-    family = select_font(font_dir)
-    plt.rcParams.update({
-        "font.family": family, "font.weight": "bold", "font.size": TEXT_SIZE,
-        "axes.labelweight": "bold", "axes.titleweight": "bold", "axes.linewidth": 0.8,
-        "text.color": "#202A35", "axes.labelcolor": "#202A35",
-        "xtick.color": "#202A35", "ytick.color": "#202A35",
-        "pdf.fonttype": 42, "ps.fonttype": 42, "hatch.linewidth": 0.65,
-    })
-    exec_width, exec_height = 21.0, 12.57
-    fig = plt.figure(figsize=(exec_width, exec_height))
-    axes = {}
-    for p, letter in zip(data["panels"], "abcd", strict=True):
-        row,col=p["row"],p["column"]
-        left,width=(4.1,11.55)[col],COLUMN_WIDTHS[col]
-        bottom=(6.40,0.89)[row]
-        assert abs(sum(p["overall_attribution_ms"].values()) - p["overall_latency_ms"]) < 2e-6
-        ax = fig.add_axes((left / exec_width, bottom / exec_height,
-                           width / exec_width, 4.6 / exec_height))
-        axes[row,col]=ax
-        panel(ax, p, letter, data["reductions"], data["exposed_reductions"])
-    handles = [Patch(facecolor=c, label=l) for c,l in zip(COLORS,LABELS)]
-    handles.append(Patch(facecolor="white", edgecolor="#172B42", hatch="///",
-                         label="Exposed time", linewidth=0.6))
-    legend = fig.legend(handles=[handles[i] for i in (0,4,1,5,2,6,3,7)],
-                        loc="upper center", bbox_to_anchor=(0.5, 12.48 / exec_height),
-                        ncol=4, frameon=True, fancybox=False, framealpha=1.0,
-                        edgecolor="black", facecolor="white", borderpad=0.25,
-                        borderaxespad=0.15, labelspacing=0.3, fontsize=TEXT_SIZE,
-                        handlelength=0.95, columnspacing=0.85, handletextpad=0.38)
-    legend.get_frame().set_linewidth(FRAME_LINEWIDTH)
-    fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    assert legend.get_window_extent(renderer).y0 > max(
-        x.get_window_extent(renderer).y1 for ax in fig.axes for x in ax.texts)
-    assert all(axes[0,col].get_tightbbox(renderer).y0 > axes[1,col].get_tightbbox(renderer).y1
-               for col in (0,1))
-    for row in (0,1):
-        def visible_tick_boxes(ax):
-            lo, hi = ax.get_xlim()
-            return [tick.get_window_extent(renderer) for tick in ax.get_xticklabels()
-                    if lo <= tick.get_position()[0] <= hi]
-        left, right = (visible_tick_boxes(axes[row,col]) for col in (0,1))
-        assert min(box.x0 for box in right)-max(box.x1 for box in left) > 10*fig.dpi/72
-    save(fig,out,"execution_time_ae")
+def locate_upper(page, doc):
+    wrappers = []
+    for xr, name, owner, bbox in page.get_xobjects():
+        rect = pymupdf.Rect(bbox)
+        if name == "fzFrm0" and owner and abs(rect.width - page.rect.width) < .05:
+            if rect.height < .52 * page.rect.height and rect.y1 > page.rect.height - .01:
+                wrappers.append((xr, rect))
+    if len(wrappers) != 1 or doc.xref_stream(wrappers[0][0]) != b"/fullpage Do":
+        raise ValueError("The Fig.13 template upper vector Form was not found")
+    return wrappers[0]
 
 
+def refresh(template, records, font_dir, out):
+    with pymupdf.open(template) as doc:
+        if len(doc) != 1:
+            raise ValueError("Use the paper's standalone Fig.13 PDF")
+        page = doc[0]
+        wrapper, refbox = locate_upper(page, doc)
+        bounds = pymupdf.Rect(0, 0, refbox.width, refbox.height)
+        from io import BytesIO
+        buffer = BytesIO()
+        chart(records, bounds.width, bounds.height, font_dir, buffer)
+        with pymupdf.open(stream=buffer.getvalue(), filetype="pdf") as new:
+            contents = "[ " + " ".join(f"{i} 0 R" for i in page.get_contents()) + " ]"
+            imported = page.show_pdf_page(bounds, new, 0, keep_proportion=False)
+
+
+            doc.xref_set_key(wrapper, "Resources", f"<< /XObject << /fullpage {imported} 0 R >> >>")
+            doc.xref_set_key(page.xref, "Contents", contents)
+            doc.save(out / (STEM + ".pdf"), garbage=4, deflate=True)
+    with pymupdf.open(out / (STEM + ".pdf")) as revised, pymupdf.open(template) as original:
+        page, old = revised[0], original[0]
+        assert page.rect == old.rect and not page.get_images()
+        seam = pymupdf.Rect(0, 461, page.rect.width, page.rect.height)
+        zoom = pymupdf.Matrix(1.5, 1.5)
+        assert page.get_pixmap(matrix=zoom, clip=seam).samples == old.get_pixmap(matrix=zoom, clip=seam).samples
+        names = Counter(s for s in page.get_text().splitlines() if s.endswith("x"))
+        labels = Counter(f"{r['new_speedup_vs_h100']:.2f}x" for r in records if r["system_id"] == TORCH)
+        assert names == labels, (names, labels)
+        text = page.get_text()
+        assert text.count("B=16") == text.count("B=128") == 6
+        assert text.count("(a)") == text.count("(b)") == 1
+        assert text.count("Time within layer (ms)") == 1
+        page.get_pixmap(dpi=config()["plot"]["fig13_preview_dpi"]).save(out / (STEM + ".png"))
+        points = [page.rect.width, page.rect.height]
+    return dict(page_points=points, lower_raster_matches=True,
+                has_embedded_raster=False, annotated_torch_speedup_count=sum(labels.values()))
+
+
+def summarize(records, qa):
+    group = lambda r: (r["model"], r["dataset"], r["batch"])
+    speed = {}
+    for v in ("old", "new"):
+        torch = {group(r): r[f"{v}_ttft_ms"] for r in records if r["system_id"] == TORCH}
+        table = [(r, r[f"{v}_ttft_ms"] / torch[group(r)]) for r in records if r["system_id"] != TORCH]
+        peak = max(table, key=lambda pair: pair[1])
+        speed[v] = {
+            "arithmetic_average_torch_speedup_by_baseline": {
+                label: mean(s for r, s in table if r["system"] == label)
+                for key, label in SYSTEMS.items() if key != TORCH
+            },
+            "arithmetic_average_torch_speedup_dense": mean(s for r, s in table if not r["model"].startswith("Deepseek")),
+            "arithmetic_average_torch_speedup_moe": mean(s for r, s in table if r["model"].startswith("Deepseek")),
+            "peak_torch_speedup": dict(case=list(group(peak[0])) + [peak[0]["system"]], speedup=peak[1]),
+        }
+    exceptions = [dict(case=list(group(r)) + [r["system"]], ttft_change_pct=r["ttft_change_pct"],
+                       normalized_ttft_change_pct=r["normalized_ttft_change_pct"])
+                  for r in records if abs(r["normalized_ttft_change_pct"]) > 5]
+    return dict(case_groups=12, bars=len(records), plot_qa=qa, speedup=speed, normalized_changes_over_5_pct=exceptions)

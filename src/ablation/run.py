@@ -359,7 +359,7 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--baseline-csv", type=Path)
     parser.add_argument("--torch-csv", type=Path)
-    parser.add_argument("--thermal-bars", type=Path, default=ROOT / "data/reference/thermal/fig15/bars.json")
+    parser.add_argument("--thermal-bars", type=Path, default=ROOT / "data/reference/thermal/fig17/bars.json")
     parser.add_argument("--table4-json", type=Path, default=ROOT / "outputs/power_breakdown/table4_summary.json")
     parser.add_argument("--reference", type=Path, default=DEFAULT_REF)
     parser.add_argument("--no-verify", action="store_true")

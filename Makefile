@@ -17,7 +17,7 @@ help:
 	@echo "  make memory-full        - Run Table III full Ramulator + ns-3 HBM validation (uses outputs/deps/ by default)"
 	@echo "  make accuracy           - Run scripts/run_accuracy.sh (Table V reference summary + dry-run plan)"
 	@echo "  make solver             - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
-	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (sample Fig.15/16 cases)"
+	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (sample Fig.17/18 cases)"
 	@echo "  make ablation           - Run scripts/run_ablation.sh (derive Fig.14 ablation from upstream outputs)"
 	@echo "  make clean              - Clean solver build artifacts and outputs/"
 
@@ -61,8 +61,8 @@ accuracy:
 	PYTHON=$(PYTHON) bash scripts/run_accuracy.sh
 
 thermal-redraw:
-	$(PYTHON) src/thermal/plot_fig15_fig16.py 15
-	$(PYTHON) src/thermal/plot_fig15_fig16.py 16
+	$(PYTHON) src/thermal/plot_fig17_fig18.py 17
+	$(PYTHON) src/thermal/plot_fig17_fig18.py 18
 
 thermal-verify:
 	$(PYTHON) src/thermal/verify.py

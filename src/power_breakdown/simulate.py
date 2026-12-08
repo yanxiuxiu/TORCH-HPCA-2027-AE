@@ -16,7 +16,7 @@ def simulate(cfg):
     scale, scale_l = edge**2, edge_l**2
     c_n, m_n = d["c_cores"], d["m_cores"]
     if n*edge != 512:
-        raise ValueError("The Fig. 11 workbook layout requires chip_size * tile_chips_per_edge = 512.")
+        raise ValueError("The Fig. 12 workbook layout requires chip_size * tile_chips_per_edge = 512.")
     if core_n != c_n + m_n or not (0 < c_n < core_n):
         raise ValueError("C-core and M-core counts must sum to the number of cores per chip.")
     if min(n, nw, reduction, edge, edge_l, o["dac_sample_hz"], o["adc_sample_hz"], o["accumulation_k"]) <= 0:

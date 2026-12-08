@@ -139,8 +139,8 @@ def torch_rows(reference, out):
 
 
 def reproduce(out, full, font_dir):
-    import fig12
     import fig13
+    import fig15
 
     baseline_ref = read_csv(REF / "baseline_latency.csv")
     torch_ref = read_csv(REF / "torch_latency.csv")
@@ -156,19 +156,19 @@ def reproduce(out, full, font_dir):
         torch_path = out / "torch_latency.csv"
         write_csv(torch_path, torch)
 
-    records = fig12.compare(REF / "figure12_original.csv", baseline_path, torch_path)
-    matches(records, read_csv(REF / "figure12_expected.csv"), ("model", "dataset", "batch", "system_id"),
+    records = fig13.compare(REF / "fig13_original.csv", baseline_path, torch_path)
+    matches(records, read_csv(REF / "fig13_expected.csv"), ("model", "dataset", "batch", "system_id"),
             [k for k in records[0] if k != "new_source"])
-    figure_qa = fig12.refresh(FIGURES / "overall_performance_ae.pdf", records, font_dir, out)
-    fig12.write_csv(out / "figure12_before_after.csv", records)
-    summary = fig12.summarize(records, figure_qa)
-    (out / "figure12_summary.json").write_text(json.dumps(summary, indent=2)+"\n", encoding="utf-8")
+    figure_qa = fig13.refresh(FIGURES / "overall_performance_ae.pdf", records, font_dir, out)
+    fig13.write_csv(out / "fig13_before_after.csv", records)
+    summary = fig13.summarize(records, figure_qa)
+    (out / "fig13_summary.json").write_text(json.dumps(summary, indent=2)+"\n", encoding="utf-8")
 
-    data = fig13.build(torch_path, INPUT, REF)
+    data = fig15.build(torch_path, INPUT, REF)
     comparison = out / "execution_time_before_after.csv"
-    fig13.write_comparison(data, comparison)
+    fig15.write_comparison(data, comparison)
     matches(read_csv(comparison), read_csv(REF / "execution_time_expected.csv"), ("model", "metric", "category"))
-    fig13.render(data, out, font_dir)
+    fig15.render(data, out, font_dir)
     print(f"Reproduced and verified Fig.13 overall performance and Fig.15 execution-time figure in {out.relative_to(ROOT)}.", flush=True)
 
 

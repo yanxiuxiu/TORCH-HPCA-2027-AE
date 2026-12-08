@@ -46,7 +46,7 @@ NS3_ROOT=outputs/deps/ns-3.47 bash scripts/run_communication.sh          # 9 Tab
 bash scripts/run_memory.sh --full --ramulator-root outputs/deps/ramulator2 --ns3-root outputs/deps/ns-3.47
 ```
 
-**3. Thermal physics replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`pip install mkl`, Fig. 15–16 only):
+**3. Thermal physics replay (optional)** — requires GCC, Make, SuperLU, BLAS (`apt-get install build-essential libsuperlu-dev libblas-dev`), and Intel oneMKL (`pip install mkl`, Fig. 17–18 only):
 
 ```bash
 bash scripts/run_thermal_sample.sh
@@ -56,11 +56,14 @@ Single-case examples:
 
 ```bash
 bash scripts/run_prefill.sh --full
-python3 src/thermal/replay.py 15 --tile 512 --model OPT175B --batch 16 --layout hom --map
-python3 src/thermal/replay.py 16 --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
+python3 src/thermal/replay.py 17 --tile 512 --model OPT175B --batch 16 --layout hom --map
+python3 src/thermal/replay.py 18 --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
 ```
 
-**4. Table V GPU accuracy replay (optional)** — requires NVIDIA 80 GB GPUs (1 GPU for Llama 2 7B, 3 GPUs for Qwen3-30B-A3B, 4 GPUs for OPT-175B), ~450 GB disk for checkpoints under `models/`, PyTorch 2.5.1 (CUDA 12.4), and `pip install -r requirements-gpu.txt`:
+**4. Table V GPU accuracy replay** — our paper results were collected on NVIDIA A800 80 GB GPUs, and a GPU is recommended for reproducing Table V (`PyTorch 2.5.1` with CUDA 12.4 + `pip install -r requirements-gpu.txt`). If full multi-GPU or disk resources (~450 GB for all checkpoints under `models/`) are unavailable, use the tiered fallback:
+- **CPU-only (no GPU, included in `run_quick.sh`)**: `bash scripts/run_accuracy.sh` verifies the 45-cell reference manifest and prints the exact replay plan.
+- **Single-GPU spot-check (~15 GB disk)**: replay Llama 2 7B only (`bash scripts/run_accuracy.sh run llama --task wikitext2 --gpus 0`).
+- **Full replay (~450 GB disk, 1–4× 80 GB GPUs; OPT supports 1–3 GPUs in waves)**:
 
 ```bash
 bash scripts/run_accuracy.sh run llama --gpus 0
@@ -73,4 +76,4 @@ bash scripts/run_accuracy.sh table
 
 ## License
 
-Released under the [MIT License](LICENSE). Bundled HotSpot C sources under `third_party/hotspot/` follow [`third_party/hotspot/LICENSE`](third_party/hotspot/LICENSE).
+Released under the [MIT License](LICENSE). Bundled HotSpot C sources under `third_party/hotspot/` follow [`third_party/hotspot/LICENSE`](third_party/hotspot/LICENSE), and SmoothQuant under `third_party/smoothquant/` follows [`third_party/smoothquant/LICENSE`](third_party/smoothquant/LICENSE).
