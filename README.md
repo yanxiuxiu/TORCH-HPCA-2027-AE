@@ -1,5 +1,7 @@
 # TORCH — HPCA 2027 Artifact Evaluation
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972746.svg)](https://doi.org/10.5281/zenodo.24972746)
+
 Self-contained artifact package for **TORCH** (HPCA 2027).
 
 ## Structure
