@@ -31,6 +31,7 @@ def result_path(task, noisy):
 
 
 def save(data, destination):
+    LOGS.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile("w", dir=LOGS, delete=False) as stream:
         temp = Path(stream.name)
         try:
