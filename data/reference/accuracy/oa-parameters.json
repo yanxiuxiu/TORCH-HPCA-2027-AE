@@ -1,0 +1,25 @@
+{
+  "method": 2,
+  "noise": true,
+  "params": {
+    "sigma_mod": 0.003,
+    "theta": 0.02,
+    "phase": 0.02,
+    "wdm": 0.03,
+    "coupler": 0.125,
+    "wavelengths": 8,
+    "lanes": 512,
+    "seed": 20260613,
+    "responsivity": 1.0,
+    "power_W": 1e-05,
+    "dark_A": 2e-08,
+    "tia_A_sqrt_Hz": 8e-12,
+    "slot_rate_Hz": 12000000000.0,
+    "coupler_gain_sigma": 0.01
+  },
+  "device_profile": "all-nominal",
+  "projection_readout_amplitude": 0.001,
+  "projection_leakage_amplitude": 0.00075,
+  "linear_leakage_sigma_rad": 9.375e-05,
+  "equivalent_tia_A_sqrt_Hz": 8e-15
+}

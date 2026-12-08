@@ -1,7 +1,7 @@
 PYTHON ?= python3
 JOBS ?= 4
 
-.PHONY: help quick redraw noise flex-tile power-breakdown prefill prefill-full communication communication-full memory memory-full table3-deps thermal-redraw thermal-verify solver thermal-sample ablation clean
+.PHONY: help quick redraw noise flex-tile power-breakdown prefill prefill-full communication communication-full memory memory-full accuracy table3-deps thermal-redraw thermal-verify solver thermal-sample ablation clean
 
 help:
 	@echo "TORCH HPCA 2027 Artifact Evaluation targets:"
@@ -15,6 +15,7 @@ help:
 	@echo "  make communication-full - Run Table III ns-3 validation (9 representative + 300 curve points, requires NS3_ROOT)"
 	@echo "  make memory             - Run Table III analytical HBM validation"
 	@echo "  make memory-full        - Run Table III full Ramulator + ns-3 HBM validation (uses outputs/deps/ by default)"
+	@echo "  make accuracy           - Run scripts/run_accuracy.sh (Table V reference summary + dry-run plan)"
 	@echo "  make solver             - Run scripts/build_solver.sh (build third_party/hotspot binaries)"
 	@echo "  make thermal-sample     - Run scripts/run_thermal_sample.sh (sample Fig.15/16 cases)"
 	@echo "  make ablation           - Run scripts/run_ablation.sh (derive Fig.14 ablation from upstream outputs)"
@@ -55,6 +56,9 @@ memory:
 
 memory-full:
 	PYTHON=$(PYTHON) bash scripts/run_memory.sh --full --ramulator-root outputs/deps/ramulator2 --ns3-root outputs/deps/ns-3.47
+
+accuracy:
+	PYTHON=$(PYTHON) bash scripts/run_accuracy.sh
 
 thermal-redraw:
 	$(PYTHON) src/thermal/plot_fig15_fig16.py 15

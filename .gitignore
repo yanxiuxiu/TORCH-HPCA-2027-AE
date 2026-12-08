@@ -4,6 +4,7 @@ __pycache__/
 *.egg-info/
 
 outputs/
+models/
 *.tmp
 
 third_party/hotspot/hotspot

@@ -4,10 +4,10 @@ Self-contained artifact package for **TORCH** (HPCA 2027).
 
 ## Structure
 
-- `configs/` — YAML simulation parameters (`noise.yaml`, `flex_tile.yaml`, `power_breakdown.yaml`, `prefill.yaml`, `communication.yaml`, `memory.yaml`, `thermal.yaml`, `ablation.yaml`)
-- `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `run_noise.sh`, `run_flex_tile.sh`, `run_power_breakdown.sh`, `run_prefill.sh`, `run_communication.sh`, `run_memory.sh`, `run_ablation.sh`, `redraw_all.sh`, `build_solver.sh`, `build_table3_deps.sh`, `run_thermal_sample.sh`)
-- `src/` — TORCH simulation, plotting, and verification code (`noise/`, `flex_tile/`, `power_breakdown/`, `prefill/`, `communication/`, `memory/`, `thermal/`, `ablation/`)
-- `third_party/hotspot/` — Shared HotSpot C solver (`export` for Fig. 15–16)
+- `configs/` — YAML simulation parameters (`noise.yaml`, `flex_tile.yaml`, `power_breakdown.yaml`, `prefill.yaml`, `communication.yaml`, `memory.yaml`, `thermal.yaml`, `ablation.yaml`, `accuracy.yaml`)
+- `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `run_noise.sh`, `run_flex_tile.sh`, `run_power_breakdown.sh`, `run_prefill.sh`, `run_communication.sh`, `run_memory.sh`, `run_accuracy.sh`, `run_ablation.sh`, `redraw_all.sh`, `build_solver.sh`, `build_table3_deps.sh`, `run_thermal_sample.sh`)
+- `src/` — TORCH simulation, plotting, and verification code (`noise/`, `flex_tile/`, `power_breakdown/`, `prefill/`, `communication/`, `memory/`, `thermal/`, `ablation/`, `accuracy/`)
+- `third_party/` — Shared HotSpot C solver (`hotspot/`) and SmoothQuant (`smoothquant/`)
 - `data/inputs/` — Simulation inputs (schematics, prefill traces, floorplans, timing traces)
 - `data/reference/` — Archived reference datasets for automated verification and fast redrawing
 - `figures/` — Pre-generated paper figures
@@ -36,7 +36,7 @@ python3 -m pip install -r requirements.txt
 bash scripts/run_quick.sh
 ```
 
-`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `power_breakdown`, `prefill --full` (60 baseline + 12 TORCH cases), `memory` (Table III analytical check), redraws Fig. 15–16 from `data/reference/`, runs `src/thermal/verify.py`, and derives the Fig. 14 ablation figure (`ablation`) from the upstream outputs.
+`run_quick.sh` runs `noise`, `flex_tile` (`--verify`), `power_breakdown`, `prefill --full` (60 baseline + 12 TORCH cases), `memory` (Table III analytical check), `accuracy` (Table V reference summary + dry-run plan), redraws Fig. 17–18 from `data/reference/`, runs `src/thermal/verify.py`, and derives the Fig. 14 ablation figure (`ablation`) from the upstream outputs.
 
 **2. Table III ns-3 & Ramulator replay (optional)** — requires `build-essential cmake git python3-dev`:
 
@@ -60,7 +60,16 @@ python3 src/thermal/replay.py 15 --tile 512 --model OPT175B --batch 16 --layout 
 python3 src/thermal/replay.py 16 --tile 256 --model GPT76B --batch 128 --layout 2x3 --factor 2
 ```
 
-`Makefile` wraps the same scripts (`make quick`, `make redraw`, `make prefill-full`, `make table3-deps`, `make communication`, `make memory-full`, `make solver`, `make thermal-sample`, `make clean`). Override `SLU_HEADER`, `LIBS`, or `MKL_RT` when SuperLU/BLAS/oneMKL live outside default paths.
+**4. Table V GPU accuracy replay (optional)** — requires NVIDIA 80 GB GPUs (1 GPU for Llama 2 7B, 3 GPUs for Qwen3-30B-A3B, 4 GPUs for OPT-175B), ~450 GB disk for checkpoints under `models/`, PyTorch 2.5.1 (CUDA 12.4), and `pip install -r requirements-gpu.txt`:
+
+```bash
+bash scripts/run_accuracy.sh run llama --gpus 0
+bash scripts/run_accuracy.sh run qwen --gpus 0,1,2
+bash scripts/run_accuracy.sh run opt --gpus 0,1,2,3
+bash scripts/run_accuracy.sh table
+```
+
+`Makefile` wraps the same scripts (`make quick`, `make redraw`, `make prefill-full`, `make table3-deps`, `make communication`, `make memory-full`, `make accuracy`, `make solver`, `make thermal-sample`, `make clean`). Override `SLU_HEADER`, `LIBS`, or `MKL_RT` when SuperLU/BLAS/oneMKL live outside default paths.
 
 ## License
 

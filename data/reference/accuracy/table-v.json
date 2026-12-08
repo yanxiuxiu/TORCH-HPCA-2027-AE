@@ -1,0 +1,268 @@
+{
+  "llama/wikitext2": {
+    "metric": "ppl",
+    "units": "blocks",
+    "count": 166,
+    "results": {
+      "fp16": 5.4721041254325975,
+      "ideal": 5.57693142476391,
+      "oa": 5.5836126999779045,
+      "homo": 14.9993035842908,
+      "aware": 5.5836126999779045
+    },
+    "output_files": {
+      "fp16": "llama2-7b-wiki2-fp16-block2048.json",
+      "ideal": "llama2-7b-wiki2-w8a8-block2048.json",
+      "oa": "llama2-7b-wikitext2-w8a8-sv-fp16-direct-oa.json",
+      "homo": "llama2-7b-wikitext2-w8a8-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "llama2-7b-wikitext2-w8a8-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "floating_dtype": "fp16"
+  },
+  "llama/c4-cherryq": {
+    "metric": "ppl",
+    "units": "blocks",
+    "count": 256,
+    "results": {
+      "fp16": 6.972699155022025,
+      "ideal": 7.083085846733229,
+      "oa": 7.097476092395756,
+      "homo": 22.32137583845955,
+      "aware": 7.097476092395756
+    },
+    "output_files": {
+      "fp16": "llama2-7b-c4-cherryq-fp16.json",
+      "ideal": "llama2-7b-c4-cherryq-w8a8.json",
+      "oa": "llama2-7b-c4-cherryq-w8a8-sv-fp16-direct-oa.json",
+      "homo": "llama2-7b-c4-cherryq-w8a8-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "llama2-7b-c4-cherryq-w8a8-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "floating_dtype": "fp16",
+    "token_windows_sha256": "34028c75a9b4b0b74902d96d969130830ce4572cf2b851b0315b4fa49176c650"
+  },
+  "llama/hellaswag": {
+    "metric": "acc_norm",
+    "units": "questions",
+    "count": 10042,
+    "results": {
+      "fp16": 0.7598088030272854,
+      "ideal": 0.7588129854610636,
+      "oa": 0.7549292969527982,
+      "homo": 0.5914160525791675,
+      "aware": 0.7549292969527982
+    },
+    "output_files": {
+      "fp16": "llama2-7b-hellaswag-fp16.json",
+      "ideal": "llama2-7b-hellaswag-w8a8.json",
+      "oa": "llama2-7b-hellaswag-w8a8-sv-fp16-direct-oa.json",
+      "homo": "llama2-7b-hellaswag-w8a8-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "llama2-7b-hellaswag-w8a8-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "floating_dtype": "fp16"
+  },
+  "qwen/wikitext2": {
+    "metric": "ppl",
+    "units": "blocks",
+    "count": 146,
+    "results": {
+      "fp16": 8.703915816100578,
+      "ideal": 8.750838201616066,
+      "oa": 8.772113108092821,
+      "homo": 10.952122160266898,
+      "aware": 8.772113108092821
+    },
+    "output_files": {
+      "fp16": "Qwen3-30B-A3B-wikitext2-bf16.json",
+      "ideal": "Qwen3-30B-A3B-wikitext2-w8a8-fp16.json",
+      "oa": "Qwen3-30B-A3B-wikitext2-w8a8-sv-fp16-direct-oa.json",
+      "homo": "Qwen3-30B-A3B-wikitext2-w8a8-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "Qwen3-30B-A3B-wikitext2-w8a8-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "floating_dtype": "bf16"
+  },
+  "qwen/c4-cherryq": {
+    "metric": "ppl",
+    "units": "blocks",
+    "count": 256,
+    "results": {
+      "fp16": 12.1488063097036,
+      "ideal": 12.211350270063813,
+      "oa": 12.235604409978777,
+      "homo": 15.327665305814783,
+      "aware": 12.235604409978777
+    },
+    "output_files": {
+      "fp16": "Qwen3-30B-A3B-c4-cherryq-fp16.json",
+      "ideal": "Qwen3-30B-A3B-c4-cherryq-w8a8-fp16.json",
+      "oa": "Qwen3-30B-A3B-c4-cherryq-w8a8-sv-fp16-direct-oa.json",
+      "homo": "Qwen3-30B-A3B-c4-cherryq-w8a8-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "Qwen3-30B-A3B-c4-cherryq-w8a8-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "floating_dtype": "fp16",
+    "token_windows_sha256": "1e6f9237e44cf9f1b3a41c42020d87c10dd3624ccec8715474ca6a1ecb45ec2a"
+  },
+  "opt/wiki": {
+    "metric": "word_perplexity",
+    "units": "documents",
+    "count": 62,
+    "results": {
+      "fp16": 9.047500336382841,
+      "ideal": 9.101327816781396,
+      "oa": 9.154322752427001,
+      "homo": 11.40439962558407,
+      "aware": 9.154322752427001
+    },
+    "output_files": {
+      "fp16": "opt175b-wiki-fp16-b16-full-outliers-a0.95.json",
+      "ideal": "opt175b-wiki-w8a8-method2-ideal-smooth-b16-full-outliers-a0.95.json",
+      "oa": "opt175b-wiki-w8a8-method2-oa-smooth-b16-full-outliers-a0.95-sv-fp16-direct-oa.json",
+      "homo": "opt175b-wiki-w8a8-method2-oa-smooth-b16-full-outliers-a0.95-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "opt175b-wiki-w8a8-method2-oa-smooth-b16-full-outliers-a0.95-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "smoothquant": {
+      "fp16": {
+        "profile": "outliers",
+        "v_alpha": 0.95
+      },
+      "ideal": {
+        "profile": "outliers",
+        "v_alpha": 0.95
+      },
+      "oa": {
+        "profile": "outliers",
+        "v_alpha": 0.95
+      },
+      "homo": {
+        "profile": "outliers",
+        "v_alpha": 0.95
+      },
+      "aware": {
+        "profile": "outliers",
+        "v_alpha": 0.95
+      }
+    }
+  },
+  "opt/hellaswag": {
+    "metric": "acc",
+    "units": "questions",
+    "count": 10042,
+    "results": {
+      "fp16": 0.5927106154152559,
+      "ideal": 0.5811591316470822,
+      "oa": 0.578370842461661,
+      "homo": 0.41057558255327625,
+      "aware": 0.578370842461661
+    },
+    "output_files": {
+      "fp16": "opt175b-hellaswag-fp16-b16-full-all@0.41+0.39-a0.90.json",
+      "ideal": "opt175b-hellaswag-w8a8-method2-ideal-smooth-b16-full-all@0.41+0.39-a0.90.json",
+      "oa": "opt175b-hellaswag-w8a8-method2-oa-smooth-b16-full-all@0.41+0.39-a0.90-sv-fp16-direct-oa.json",
+      "homo": "opt175b-hellaswag-w8a8-method2-oa-smooth-b16-full-all@0.41+0.39-a0.90-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "opt175b-hellaswag-w8a8-method2-oa-smooth-b16-full-all@0.41+0.39-a0.90-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "smoothquant": {
+      "fp16": {
+        "profile": "all@0.41+0.39",
+        "v_alpha": 0.9
+      },
+      "ideal": {
+        "profile": "all@0.41+0.39",
+        "v_alpha": 0.9
+      },
+      "oa": {
+        "profile": "all@0.41+0.39",
+        "v_alpha": 0.9
+      },
+      "homo": {
+        "profile": "all@0.41+0.39",
+        "v_alpha": 0.9
+      },
+      "aware": {
+        "profile": "all@0.41+0.39",
+        "v_alpha": 0.9
+      }
+    }
+  },
+  "opt/winogrande": {
+    "metric": "acc",
+    "units": "questions",
+    "count": 1267,
+    "results": {
+      "fp16": 0.728492501973165,
+      "ideal": 0.6377269139700079,
+      "oa": 0.632991318074191,
+      "homo": 0.5588003157063931,
+      "aware": 0.632991318074191
+    },
+    "output_files": {
+      "fp16": "opt175b-winogrande-fp16-b16-full-all@0.41+0.392-a0.90.json",
+      "ideal": "opt175b-winogrande-w8a8-method2-ideal-smooth-b16-full-all@0.41+0.392-a0.90.json",
+      "oa": "opt175b-winogrande-w8a8-method2-oa-smooth-b16-full-all@0.41+0.392-a0.90-sv-fp16-direct-oa.json",
+      "homo": "opt175b-winogrande-w8a8-method2-oa-smooth-b16-full-all@0.41+0.392-a0.90-sv-fp16-direct-homo-int8-proj-oa-sv-b16-layermean.json",
+      "aware": "opt175b-winogrande-w8a8-method2-oa-smooth-b16-full-all@0.41+0.392-a0.90-sv-fp16-direct-aware-int8-proj-oa-sv-b16-layermean.json"
+    },
+    "smoothquant": {
+      "fp16": {
+        "profile": "all@0.41+0.392",
+        "v_alpha": 0.9
+      },
+      "ideal": {
+        "profile": "all@0.41+0.392",
+        "v_alpha": 0.9
+      },
+      "oa": {
+        "profile": "all@0.41+0.392",
+        "v_alpha": 0.9
+      },
+      "homo": {
+        "profile": "all@0.41+0.392",
+        "v_alpha": 0.9
+      },
+      "aware": {
+        "profile": "all@0.41+0.392",
+        "v_alpha": 0.9
+      }
+    }
+  },
+  "opt/lambada": {
+    "metric": "acc",
+    "units": "questions",
+    "count": 64,
+    "results": {
+      "fp16": 0.828125,
+      "ideal": 0.8125,
+      "oa": 0.765625,
+      "homo": 0.703125,
+      "aware": 0.765625
+    },
+    "output_files": {
+      "fp16": "opt175b-lambada-fp16-selected64.json",
+      "ideal": "opt175b-lambada-ideal-selected64.json",
+      "oa": "opt175b-lambada-oa-selected64.json",
+      "homo": "opt175b-lambada-homo-selected64.json",
+      "aware": "opt175b-lambada-aware-selected64.json"
+    },
+    "smoothquant": {
+      "fp16": {
+        "profile": "all",
+        "v_alpha": 0.86
+      },
+      "ideal": {
+        "profile": "all",
+        "v_alpha": 0.86
+      },
+      "oa": {
+        "profile": "all@0.42",
+        "v_alpha": 0.9
+      },
+      "homo": {
+        "profile": "all@0.42",
+        "v_alpha": 0.9
+      },
+      "aware": {
+        "profile": "all@0.42",
+        "v_alpha": 0.9
+      }
+    }
+  }
+}

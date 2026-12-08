@@ -21,6 +21,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---
-Third-party notice:
-The HotSpot C source code under `third_party/hotspot/` is redistributed under
-its original license; see `third_party/hotspot/LICENSE`.
+Third-party notices:
+- HotSpot C source code under `third_party/hotspot/` is redistributed under
+  its original license; see `third_party/hotspot/LICENSE`.
+- SmoothQuant under `third_party/smoothquant/` is redistributed under the MIT
+  License; see `third_party/smoothquant/LICENSE`.

@@ -1,0 +1,50 @@
+models:
+  llama: Llama-2-7b-hf
+  qwen: Qwen3-30B-A3B
+  opt: OPT-175B
+
+stages: [fp16, ideal, oa, homo, aware]
+
+device_stages:
+  oa: oa
+  homo: homo-int8-proj-oa-sv-b16-layermean
+  aware: aware-int8-proj-oa-sv-b16-layermean
+
+oa_parameters:
+  method: 2
+  noise: true
+  device_profile: all-nominal
+  projection_readout_amplitude: 0.001
+  projection_leakage_amplitude: 0.00075
+  linear_leakage_sigma_rad: 9.375e-05
+  equivalent_tia_A_sqrt_Hz: 8.0e-15
+  params:
+    sigma_mod: 0.003
+    theta: 0.02
+    phase: 0.02
+    wdm: 0.03
+    coupler: 0.125
+    wavelengths: 8
+    lanes: 512
+    seed: 20260613
+    responsivity: 1.0
+    power_W: 1.0e-05
+    dark_A: 2.0e-08
+    tia_A_sqrt_Hz: 8.0e-12
+    slot_rate_Hz: 12000000000.0
+    coupler_gain_sigma: 0.01
+
+thermal_offsets_K:
+  kappa_rad_per_K: 0.01378
+  homo:
+    q_k_proj: 0.637257850
+    v_proj: 1.403860658
+    o_proj: 0.480205312
+    ffn_gate_up: -0.154452079
+    ffn_down: -0.726380364
+  aware:
+    q_k_proj: -0.178726462
+    v_proj: -0.155702561
+    o_proj: 0.037551045
+    ffn_gate_up: 0.144133533
+    ffn_down: -0.016486716
