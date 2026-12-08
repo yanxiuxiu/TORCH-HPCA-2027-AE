@@ -15,8 +15,8 @@ workload:
 energy_efficiency:
   dgx_b200_tops: 36000.0
   dgx_b200_power_w: 14300.0
-  torch_chip_pe_tops_per_w: 9.86
-  torch_tile_pe_tops_per_w: 13.8
+  torch_chip_pe_tops_per_w: 9.859786757783763
+  torch_tile_pe_tops_per_w: 13.79099019162363
 
 plot:
   preferred_fonts:

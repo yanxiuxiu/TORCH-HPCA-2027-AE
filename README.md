@@ -5,7 +5,7 @@ Self-contained artifact package for **TORCH** (HPCA 2027).
 ## Structure
 
 - `configs/` — YAML simulation parameters (`noise.yaml`, `flex_tile.yaml`, `power_breakdown.yaml`, `prefill.yaml`, `communication.yaml`, `memory.yaml`, `thermal.yaml`, `ablation.yaml`)
-- `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `run_power_breakdown.sh`, `run_prefill.sh`, `run_communication.sh`, `run_memory.sh`, `run_ablation.sh`, `redraw_all.sh`, `build_solver.sh`, `build_table3_deps.sh`, `run_thermal_sample.sh`)
+- `scripts/` — Fixed entry-point scripts (`run_quick.sh`, `run_noise.sh`, `run_flex_tile.sh`, `run_power_breakdown.sh`, `run_prefill.sh`, `run_communication.sh`, `run_memory.sh`, `run_ablation.sh`, `redraw_all.sh`, `build_solver.sh`, `build_table3_deps.sh`, `run_thermal_sample.sh`)
 - `src/` — TORCH simulation, plotting, and verification code (`noise/`, `flex_tile/`, `power_breakdown/`, `prefill/`, `communication/`, `memory/`, `thermal/`, `ablation/`)
 - `third_party/hotspot/` — Shared HotSpot C solver (`export` for Fig. 15–16)
 - `data/inputs/` — Simulation inputs (schematics, prefill traces, floorplans, timing traces)

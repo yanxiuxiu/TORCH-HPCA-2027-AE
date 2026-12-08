@@ -27,10 +27,10 @@ redraw:
 	PYTHON=$(PYTHON) bash scripts/redraw_all.sh
 
 noise:
-	$(PYTHON) src/noise/reproduce.py
+	PYTHON=$(PYTHON) bash scripts/run_noise.sh
 
 flex-tile:
-	$(PYTHON) src/flex_tile/simulate.py --verify
+	PYTHON=$(PYTHON) bash scripts/run_flex_tile.sh
 
 power-breakdown:
 	PYTHON=$(PYTHON) bash scripts/run_power_breakdown.sh

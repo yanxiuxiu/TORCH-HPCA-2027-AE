@@ -95,7 +95,16 @@ def read_thermal_ptp(path, cfg):
     return found["hom"], found["2x2"]
 
 
-def compute_ablation(cfg, baseline_csv, torch_csv, naive_trace, thermal_bars):
+def read_table4_pe(path, cfg):
+    ee = cfg["energy_efficiency"]
+    if path is not None and path.is_file():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        by_arch = {row["architecture"]: float(row["system_pe_tops_per_w"]) for row in data["architecture_comparison"]}
+        return by_arch["TORCH Chip"], by_arch["TORCH Tile"], str(path.relative_to(ROOT))
+    return float(ee["torch_chip_pe_tops_per_w"]), float(ee["torch_tile_pe_tops_per_w"]), "configs/ablation.yaml"
+
+
+def compute_ablation(cfg, baseline_csv, torch_csv, naive_trace, thermal_bars, table4_json=None):
     b200_ms = read_baseline_latency(baseline_csv, cfg)
     torch_ms, torch_opt_ms = read_torch_latency(torch_csv, cfg)
     naive_ms, naive_opt_ms = read_naive_latency(naive_trace, cfg)
@@ -103,8 +112,9 @@ def compute_ablation(cfg, baseline_csv, torch_csv, naive_trace, thermal_bars):
 
     ee = cfg["energy_efficiency"]
     b200_pe = float(ee["dgx_b200_tops"]) / float(ee["dgx_b200_power_w"])
-    naive_ee = float(ee["torch_chip_pe_tops_per_w"]) / b200_pe
-    foca_ee = float(ee["torch_tile_pe_tops_per_w"]) / b200_pe
+    chip_pe, tile_pe, pe_source = read_table4_pe(table4_json, cfg)
+    naive_ee = chip_pe / b200_pe
+    foca_ee = tile_pe / b200_pe
 
     hom_k, het_k = read_thermal_ptp(thermal_bars, cfg)
     thca_ratio = het_k / hom_k
@@ -168,6 +178,9 @@ def compute_ablation(cfg, baseline_csv, torch_csv, naive_trace, thermal_bars):
         "foca_only_overall_ms": foca_ms,
         "torch_overall_ms": torch_ms,
         "b200_pe_tops_per_w": b200_pe,
+        "torch_chip_pe_tops_per_w": chip_pe,
+        "torch_tile_pe_tops_per_w": tile_pe,
+        "pe_source": pe_source,
         "thermal_hom_ptp_K": hom_k,
         "thermal_2x2_ptp_K": het_k,
     }
@@ -347,6 +360,7 @@ def main():
     parser.add_argument("--baseline-csv", type=Path)
     parser.add_argument("--torch-csv", type=Path)
     parser.add_argument("--thermal-bars", type=Path, default=ROOT / "data/reference/thermal/fig15/bars.json")
+    parser.add_argument("--table4-json", type=Path, default=ROOT / "outputs/power_breakdown/table4_summary.json")
     parser.add_argument("--reference", type=Path, default=DEFAULT_REF)
     parser.add_argument("--no-verify", action="store_true")
     parser.add_argument("--font-dir", type=Path)
@@ -368,7 +382,7 @@ def main():
     naive_trace = (ROOT / cfg["workload"]["naive_trace"]).resolve()
     thermal_bars = args.thermal_bars.resolve()
 
-    rows, provenance = compute_ablation(cfg, baseline_csv, torch_csv, naive_trace, thermal_bars)
+    rows, provenance = compute_ablation(cfg, baseline_csv, torch_csv, naive_trace, thermal_bars, args.table4_json.resolve())
     write_csv(out_dir / "ablation_opt175b.csv", rows)
     (out_dir / "ablation_summary.json").write_text(
         json.dumps({"provenance": provenance, "rows": rows}, indent=2) + "\n", encoding="utf-8"

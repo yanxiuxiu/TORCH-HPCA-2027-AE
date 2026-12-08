@@ -1,4 +1,3 @@
-# TORCH Fig.11: 512 x 512 tile power breakdown. Fields include units.
 geometry:
   chip_size: 128
   chip_edge_mm: 22
@@ -23,7 +22,7 @@ devices:
 
 digital:
   chip_ctrl_tbps: 56
-  ctrl_annotation_gb_s_mm2: 1000  # Workbook B21 is contextual; the area calculation uses C26.
+  ctrl_annotation_gb_s_mm2: 1000
   ctrl_calc_gb_s_mm2: 1200
   ctrl_chip_efficiency_entry: 0
   ctrl_chip_w: 0
@@ -32,7 +31,7 @@ digital:
   gemm_tflops_mm2: 2.5
   gemm_tflops_w: 2.7
   sram_mb_mm2: 2
-  chip_sram_annotation_w: 81.2    # Workbook F28; tile SRAM power is computed from per-core values and counts.
+  chip_sram_annotation_w: 81.2
   homogeneous_core_sram_w: 6.1
   c_cores: 4
   m_cores: 12
@@ -61,8 +60,6 @@ hbm:
   watts_per_stack: 11
   stacks_per_single_chip: 2
 
-# Latency model migrated from cells U36:U37 of the optical-throughput worksheet.
-# The timing factor of 4 is independent of the ADC device-count reduction of 16 (B2).
 optical_throughput:
   dac_sample_hz: 12000000000
   adc_sample_hz: 2000000000
@@ -72,5 +69,4 @@ optical_throughput:
 
 workload: {batch: 16, sequence: 1000, hidden: 8192, qkv_projections: 3}
 lightening: {chip_optical_w: 739.3, chip_mm2: 672, chip_optical_tops: 2530}
-# Workbook cells Q29:S29 and S25 are separate estimates and do not drive Fig. 11.
 scratch_estimate: {chip_digital_w_rounded: 226, tile_optical_tops_rounded: 73209, tiles: 4, hbm_groups: 2, other_w: 2900}
