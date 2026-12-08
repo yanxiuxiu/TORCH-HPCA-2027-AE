@@ -31,7 +31,7 @@ def simulate(cfg):
              B47=h["tile_tbps"], B48=h["pJ_bit"], B49=h["stacks"], B50=h["watts_per_stack"])
 
     counts = {"dac": 2*n*(1+nw), "adc": n*n*nw/reduction, "mzi": 2*n, "mzm": 2*n*nw,
-              "mux_demux": u["mux_demux"]["count_per_chip"], "pd_tia": 2*n*n, "crossbar": n*n}
+              "mux_demux": 2*n, "pd_tia": 2*n*n, "crossbar": n*n}
     for row, (device, count) in enumerate(counts.items(), 9):
         spec = u[device]
         if device == "mux_demux":

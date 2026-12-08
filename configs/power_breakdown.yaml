@@ -16,7 +16,7 @@ devices:
   adc:       {area_um2: 5500, power_mw: 1.4}
   mzi:       {area_um2: 5000, power_mw: 2.25}
   mzm:       {area_um2: 5000, power_mw: 2.25}
-  mux_demux: {width_um: 400, length_um: 250, filters_per_pair: 2, count_per_chip: 256, power_mw: 0}
+  mux_demux: {width_um: 400, length_um: 250, filters_per_pair: 2, power_mw: 0}
   pd_tia:    {area_um2: 400, power_mw: 0.2}
   crossbar:  {edge_mm: 0.12, power_mw: 0}
   laser:     {count_per_chip: 1, chip_w: 2.03, tile_w: 27.47}
