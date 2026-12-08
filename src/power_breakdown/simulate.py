@@ -161,3 +161,59 @@ def figure_data(values):
     if not all(math.isclose(a,b,rel_tol=1e-12) for a,b in following):
         raise ValueError(f"Tile and component power totals do not reconcile: {following}")
     return data
+
+
+def table4_data(values):
+    x = values[DETAIL]
+    return {
+        "optical": {
+            "MZI MUX": {"quantity": x["M6"], "area_mm2": x["N6"], "power_w": x["O6"]},
+            "MZM": {"quantity": x["M7"], "area_mm2": x["N7"], "power_w": x["O7"]},
+            "PD&TIA": {"quantity": x["M8"], "area_mm2": x["N8"], "power_w": x["O8"]},
+            "MUX&DEMUX": {"quantity": x["M9"], "area_mm2": x["N9"], "power_w": x["O9"]},
+            "Crossbar Unit": {"quantity": x["M10"], "area_mm2": x["N10"], "power_w": x["O10"]},
+            "Off-chip Laser": {"quantity": x["M11"], "area_mm2": None, "power_w": x["O11"]},
+            "Total": {"quantity": x["M12"], "area_mm2": x["N12"], "power_w": x["O12"]},
+        },
+        "analog": {
+            "DAC": {"quantity": x["M13"], "area_mm2": x["N13"], "power_w": x["O13"]},
+            "ADC": {"quantity": x["M14"], "area_mm2": x["N14"], "power_w": x["O14"]},
+            "Total": {"quantity": x["M15"], "area_mm2": x["N15"], "power_w": x["O15"]},
+        },
+        "digital_cores": {
+            "C-Core": {
+                "compute_tflops": x["N23"],
+                "sram_mb": x["N24"],
+                "bw_3d_tbps": x["N25"],
+                "power_w": x["N26"],
+                "power_wo_comm_w": x["N27"],
+                "area_mm2": x["N28"],
+            },
+            "M-Core": {
+                "compute_tflops": x["O23"],
+                "sram_mb": x["O24"],
+                "bw_3d_tbps": x["O25"],
+                "power_w": x["O26"],
+                "power_wo_comm_w": x["O27"],
+                "area_mm2": x["O28"],
+            },
+        },
+        "architecture_comparison": [
+            {
+                "architecture": name,
+                "area_mm2": x[f"{col}49"],
+                "optical_comp_tops": x[f"{col}51"],
+                "optical_comp_power_w": x[f"{col}48"],
+                "optical_pe_tops_per_w": x[f"{col}56"],
+                "optical_ce_tops_per_mm2": x[f"{col}57"],
+                "system_power_w": x[f"{col}46"],
+                "system_pe_tops_per_w": x[f"{col}54"],
+            }
+            for name, col in (
+                ("TORCH Chip", "L"),
+                ("TORCH Tile", "M"),
+                ("Lightening Chip", "N"),
+                ("16-Chip Lightening", "O"),
+            )
+        ],
+    }
